@@ -2,27 +2,33 @@
 
 # SmartOffers
 
-Leaflet, offers and REWE Bonus in Home Assistant, with its own Lovelace card to page through.
+Supermarket leaflets, offers and loyalty prices for German stores in Home Assistant, with its own Lovelace card to page
+through. One building block per supermarket, all sharing the same card and data format.
 
-> **Unofficial.** Not a REWE product, neither endorsed nor reviewed. “REWE” is a trademark of its respective owners.
-> The API is not publicly documented and may change at any time. You have to check yourself whether using it complies
-> with REWE's terms.
+> **Unofficial.** Not a product of the retailers named here, neither endorsed nor reviewed. All trademarks belong to their
+> owners. The interfaces are not publicly documented and may change at any time. You have to check yourself whether using
+> them complies with the respective retailer's terms.
 
-![Offers view of the card in Home Assistant](docs/images/multi-market.png)
+![Paging through the leaflet in the card](docs/images/card-leaflet.png)
 
-All screenshots are from Home Assistant; stores, products and images are sample data.
+<sub>Screenshots from Home Assistant. Stores, products and images are sample data.</sub>
 
-## What works – and what does not
+## Supported stores
 
-| Feature | Source | Requirement |
-| --- | --- | --- |
-| Leaflet, offers, bonus offers, preview | REWE API | client certificate |
-| Opening hours, product recalls | REWE API | client certificate |
-| Bonus balance, collected bonus, used coupons | your eBons (PDF receipts) | none |
-| Showing or activating available coupons | – | **not possible** |
+| Store | Setup | Leaflet | Next week | Opening hours | Loyalty prices |
+| --- | --- | --- | --- | --- | --- |
+| **ALDI SÜD** | instant | – | – | – | – |
+| **denns BioMarkt** | instant | – | ✅ | – | app |
+| **EDEKA** | find your store | – | – | ✅ | app |
+| **GLOBUS** | choose your store | ✅ | from Thursday | – | mein GLOBUS |
+| **Kaufland** | find your store | – | ✅ | ✅ | Kaufland Card |
+| **Lidl** | instant | – | ✅ | – | – |
+| **NORMA** | instant | – | ✅ | – | app |
+| **PENNY** | instant | – | once published | – | app |
+| **REWE** | [certificate required](#setup-rewe) | ✅ | ✅ | ✅ | REWE Bonus |
 
-REWE only hands out available coupons to its own app. This integration does not sign in to your REWE account and never
-asks for your password. The balance is therefore as of your last eBon.
+“Instant” uses the nationwide offers; individual stores may differ. ALDI Nord is planned. Netto Marken-Discount rejects
+requests from Home Assistant and is therefore not included.
 
 ## Installation
 
@@ -32,7 +38,7 @@ asks for your password. The balance is therefore as of your last eBon.
 
 Requires Home Assistant 2026.10 or newer.
 
-## Setup
+## Setup: REWE
 
 Both parts are independent of each other.
 
@@ -42,7 +48,8 @@ town or street. The options hold the update interval (6 to 24 hours, default 12)
 sensor per term with the lowest price.
 
 **REWE Bonus:** Put your eBons (PDF) into `config/smart_offers/ebons` or upload them in the card (administrators only).
-The folder is checked every 30 minutes and can be changed in the options.
+The folder is checked every 30 minutes and can be changed in the options. Showing or activating available coupons is not
+possible, REWE only hands those out to its own app.
 
 ## Entities
 
@@ -59,7 +66,7 @@ The folder is checked every 30 minutes and can be changed in the options.
 | Last purchase | euro | `date`, `bonus_earned`, `bonus_actions`, `coupons` |
 
 Fields per offer in `discounts`: `product`, `price`, `base_price`, `category`, `picture_link`, `valid_from`,
-`valid_until`, plus `brand`, `old_price`, `loyalty_bonus_value` and `loyalty_bonus_type` if available.
+`valid_until`, plus `brand`, `old_price`, `loyalty_price`, `loyalty_name`, `loyalty_bonus_value` and `loyalty_bonus_type` if available.
 [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) recognises the sensors by itself with
 `sources: [auto]`, no `map:` needed.
 
@@ -67,13 +74,11 @@ Fields per offer in `discounts`: `product`, `price`, `base_price`, `category`, `
 
 The card is loaded automatically: edit dashboard → **Add card** → **Supermarket leaflet**.
 
-Three sections in one card:
+Besides the leaflet there are two more sections:
 
-| Leaflet | Bonus |
+| Offers | Bonus |
 | --- | --- |
-| ![Paging through the leaflet](docs/images/card-leaflet.png) | ![Bonus: balance and purchases](docs/images/card-bonus.png) |
-
-<sub>Sample data – real views from Home Assistant.</sub>
+| ![Offers with loyalty prices](docs/images/card-offers.png) | ![Bonus: balance and purchases](docs/images/card-bonus.png) |
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -81,6 +86,7 @@ Three sections in one card:
 | `entry` | – | Only this store (selectable in the editor); empty = choose in the card |
 | `views` | all | Sections: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | Week shown first: `current` or `next` |
+| `add_to` | – | To-do list; adds a **＋** to every offer that puts it on the list |
 
 ```yaml
 type: custom:smart-offers-card
@@ -88,14 +94,14 @@ type: custom:smart-offers-card
 
 ## Privacy
 
-- Requests only go to REWE. The browser loads leaflet and product images directly from REWE's servers.
+- Requests only go to the respective retailer. The browser loads leaflet and product images directly from its servers.
 - eBons are only read locally. PDFs uploaded in the card are not kept, only the extracted result.
 - The card shows individual purchases to administrators only. **All users of your Home Assistant can see the bonus
   sensors**, though.
 - Certificate and results are stored in `config/.storage/smart_offers/` and deleted on removal. They are part of Home
   Assistant backups.
 
-## When REWE rejects requests
+## When a retailer rejects requests
 
 After a rejection (HTTP 401, 403 or 429) a notice appears under **Repairs**, and the integration waits at least 6 hours,
 then twice as long each time (48 at most). The stored leaflet stays visible while it is valid. The integration does not

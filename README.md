@@ -8,7 +8,7 @@ Supermarkt-Prospekte, Angebote und Treue-Vorteile in Home Assistant – mit eige
 > Die Schnittstellen sind nicht öffentlich dokumentiert und können sich jederzeit ändern. Ob die Nutzung mit den
 > Bedingungen des jeweiligen Händlers vereinbar ist, musst du selbst prüfen.
 
-![Angebote-Ansicht der Karte in Home Assistant](docs/images/multi-market.png)
+![Prospekt zum Blättern in der Karte](docs/images/card-leaflet.png)
 
 <sub>Screenshots aus Home Assistant. Märkte, Produkte und Bilder sind Beispieldaten.</sub>
 
@@ -16,26 +16,26 @@ Supermarkt-Prospekte, Angebote und Treue-Vorteile in Home Assistant – mit eige
 
 Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle liefern dasselbe Format, sodass Karte und [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) sie ohne Anpassung lesen.
 
-| Markt | Status | Angebots-Quelle | Treue-Vorteile |
-| --- | --- | --- | --- |
-| **REWE** | ✅ verfügbar | eigene Schnittstelle (Client-Zertifikat) | REWE Bonus aus eBons |
-| **ALDI SÜD** | ✅ verfügbar | öffentliche JSON-API (asl.api.aldi-sued.de) | – |
-| ALDI Nord | 🔜 geplant | – | – |
-| **PENNY** | ✅ verfügbar | Angebotsseite penny.de, ohne Marktauswahl | PENNY-App-Preis |
-| **Lidl** | ✅ verfügbar | Prospekt-API (leaflets.schwarz) | Lidl Plus (geplant) |
-| **EDEKA** | ✅ verfügbar | Angebotsseite deines Markts, mit Öffnungszeiten | EDEKA-App-Preis |
-| Netto MD | 🔜 geplant | je Markt | – |
-| **Kaufland** | ✅ verfügbar | Angebotsseite deiner Filiale, mit Öffnungszeiten | Kaufland-Card-Preis |
-| **NORMA** | ✅ verfügbar | Angebotsseite norma-online.de, ohne Filialauswahl | NORMA-App-Preis |
-| **denns BioMarkt** | ✅ verfügbar | öffentliche JSON-API (biomarkt.de) | App-Preis |
-| **GLOBUS** | ✅ verfügbar | Online-Faltblatt deiner Markthalle, mit Prospekt zum Blättern | mein-GLOBUS-Preis |
-| tegut | 🔜 geplant | – | – |
+| Markt | Einrichten | Prospekt | Nächste Woche | Öffnungszeiten | Vorteilspreise |
+| --- | --- | --- | --- | --- | --- |
+| **ALDI SÜD** | sofort | – | – | – | – |
+| **denns BioMarkt** | sofort | – | ✅ | – | App |
+| **EDEKA** | Markt suchen | – | – | ✅ | App |
+| **GLOBUS** | Markthalle wählen | ✅ | ab Donnerstag | – | mein GLOBUS |
+| **Kaufland** | Filiale suchen | – | ✅ | ✅ | Kaufland Card |
+| **Lidl** | sofort | – | ✅ | – | – |
+| **NORMA** | sofort | – | ✅ | – | App |
+| **PENNY** | sofort | – | sobald veröffentlicht | – | App |
+| **REWE** | [Zertifikat nötig](#einrichten-rewe) | ✅ | ✅ | ✅ | REWE Bonus |
+
+Bei „sofort“ gelten die bundesweiten Angebote, einzelne Filialen können abweichen. Geplant ist ALDI Nord. Netto
+Marken-Discount lehnt Anfragen von Home Assistant ab und ist deshalb nicht dabei.
 
 Wünsche und Reihenfolge gern über die [Issues](https://github.com/m3m0rex/ha_smartoffers/issues).
 
 ## So funktioniert's
 
-Pro Markt entstehen Sensoren mit den Angeboten dieser und der nächsten Woche, ein Bild des Prospekts und – wo möglich – die Treue-Vorteile. Manche Märkte verlangen ein Zugangszertifikat oder ein Konto, andere nicht. Das steht je Markt bei der Einrichtung.
+Pro Markt entstehen Sensoren mit den Angeboten dieser und der nächsten Woche, dazu je nach Markt der Prospekt, die Öffnungszeiten und die Vorteilspreise. Ein Konto brauchst du nirgends, nur REWE verlangt ein Zugangszertifikat.
 
 ## Installation
 
@@ -82,7 +82,8 @@ Ordner wird alle 30 Minuten geprüft.
 | Letzter Einkauf | Euro | `date`, `bonus_earned`, `bonus_actions`, `coupons` |
 
 Felder je Angebot in `discounts`: `product`, `price`, `base_price`, `category`, `picture_link`, `valid_from`,
-`valid_until`, dazu falls vorhanden `brand`, `old_price`, `loyalty_bonus_value` und `loyalty_bonus_type`. Diese Felder
+`valid_until`, dazu falls vorhanden `brand`, `old_price`, `loyalty_price`, `loyalty_name`,
+`loyalty_bonus_value` und `loyalty_bonus_type`. Diese Felder
 erkennt auch [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card).
 
 ## Karte
@@ -91,13 +92,11 @@ Die Karte kommt mit der Integration und wird automatisch geladen: Dashboard bear
 **Supermarkt-Prospekt**. Oben wählst du den Markt, darunter blätterst du den Prospekt (Wischen, Pfeiltasten, Knöpfe,
 Vorschaubilder) oder durchsuchst die Angebote.
 
-Drei Bereiche in einer Karte:
+Neben dem Prospekt gibt es zwei weitere Bereiche:
 
-| Prospekt | Bonus |
+| Angebote | Bonus |
 | --- | --- |
-| ![Prospekt blättern](docs/images/card-leaflet.png) | ![Bonus: Guthaben und Einkäufe](docs/images/card-bonus.png) |
-
-<sub>Beispieldaten – echte Ansichten aus Home Assistant.</sub>
+| ![Angebote mit Vorteilspreisen](docs/images/card-offers.png) | ![Bonus: Guthaben und Einkäufe](docs/images/card-bonus.png) |
 
 ```yaml
 type: custom:smart-offers-card
