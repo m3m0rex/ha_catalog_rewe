@@ -540,6 +540,48 @@ async def test_edeka(hass, march, aioclient_mock):
     assert state(hass, "edeka_072_open", "binary_sensor").state == "unknown"
 
 
+async def test_norma(hass, march, aioclient_mock):
+    def page(title):
+        return (
+            f'<div data-topic="Thema"><div class="produktBox x"><h3 class="produktBox-txt-headline">{title}</h3>'
+            '<li class="produktBox-cont-wrapper-price"><span aria-label="1,99 Euro"></span></li></div>'
+        )
+
+    base = "https://www.norma-online.de/de/angebote/"
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        base,
+        text='<a href="/de/angebote/ab-montag,-09.03.26/"><a href="/de/angebote/ab-montag,-16.03.26/">',
+    )
+    aioclient_mock.get(f"{base}ab-montag,-09.03.26/", text=page("Jetzt"))
+    aioclient_mock.get(f"{base}ab-montag,-16.03.26/", text=page("Bald"))
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "norma"})
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert [o["product"] for o in state(hass, "norma_offers").attributes["discounts"]] == ["Jetzt"]
+    assert [o["product"] for o in state(hass, "norma_offers_preview").attributes["discounts"]] == ["Bald"]
+
+
+async def test_dennree(hass, march, aioclient_mock):
+    def hit(title, start, end):
+        return {"_source": {"title": title, "price": "1,99", "validfrom": start, "validto": end}}
+
+    hits = [
+        hit("Jetzt", "2026-03-04", "2026-03-17"),
+        hit("Vorbei", "2026-03-01", "2026-03-03"),
+        hit("Bald", "2026-03-18", "2026-03-31"),
+    ]
+    aioclient_mock.clear_requests()
+    aioclient_mock.get("https://www.biomarkt.de/api/es/offer/_search/de", json={"hits": {"hits": hits}})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "dennree"})
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert [o["product"] for o in state(hass, "dennree_offers").attributes["discounts"]] == ["Jetzt"]
+    assert state(hass, "dennree_offers_preview").state == "1"
+
+
 def test_translations_match():
     base = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 

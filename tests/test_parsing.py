@@ -403,3 +403,63 @@ def test_edeka_hours():
     assert is_open(hours, datetime(2027, 1, 1, 12, 0)) is False  # Neujahr ist ein Freitag
     assert is_open(hours, datetime(2026, 12, 20, 12, 0)) is False
     assert edeka_hours("") == []
+
+
+def norma_box(title, price, *, old="", alt="", ground=("1 kg = 5,93 ohne App", "1 kg = 4,33 mit App")):
+    lines = "".join(f'<li class="produktBox-txt-price">{g}</li>' for g in ground)
+    return (
+        f'<a href="x"><div class="produktBox bfsg"><img src="/ext/a.png" alt="{alt}">'
+        f'<strong class="supplier">Marke</strong><h3 class="produktBox-txt-headline">{title}</h3>'
+        f'<ul><li class="produktBox-txt-inh">je 150 g</li>{lines}</ul>'
+        f'<ul><li class="produktBox-cont-wrapper-uvp">{old}</li><li class="produktBox-cont-wrapper-price">'
+        f'<span aria-label="{price} Euro">x</span></li></ul></div></a>'
+    )
+
+
+def test_norma():
+    from custom_components.smart_offers.providers.norma import norma_days, norma_offers, norma_price
+
+    assert [norma_price(v) for v in ("1,19", "–,89", "5,–", "z.B. 9 g")] == [1.19, 0.89, 5.0, None]
+    link = '<a href="/de/angebote/ab-mittwoch,-30.12.26/">'
+    assert norma_days(link + link) == {"/de/angebote/ab-mittwoch,-30.12.26/": date(2026, 12, 30)}
+
+    coupon = "Nur gültig vom 27.12. bis 03.01.2027 und nur mit der NORMA Pluss App 45% billiger: –,65"
+    page = (
+        '<div data-topic="Coupons &amp; mehr">'
+        + norma_box("Gummi", "0,89", old="statt 1,19", alt=coupon)
+        + norma_box("Pommes", "1,59", old="Ständig im Sortiment")
+        + '<div class="produktBox banner"><img src="/b.png"></div><div data-topic="Mode">'
+        + norma_box("Socken", "5,00", old="UVP = 9,–", ground=())
+    )
+    gummi, socks = norma_offers(page, date(2026, 12, 30))  # Dauersortiment und Banner fehlen
+    assert gummi == {
+        "product": "Marke Gummi",
+        "price": 0.89,
+        "base_price": "je 150 g (1 kg = 5,93)",
+        "category": "Coupons & mehr",
+        "picture_link": "https://www.norma-online.de/ext/a.png",
+        "valid_from": "2026-12-30",
+        "valid_until": "2027-01-02",
+        "brand": "Marke",
+        "old_price": 1.19,
+        "loyalty_price": 0.65,
+        "loyalty_name": "App",
+        "loyalty_bonus_value": 24,
+        "loyalty_bonus_type": "cent",
+    }
+    assert socks["category"] == "Mode" and socks["old_price"] == 9.0 and socks["base_price"] == "je 150 g"
+
+
+def test_dennree_offer():
+    from custom_components.smart_offers.providers.dennree import dennree_offer
+
+    item = {"title": "***Saft", "brand": "Bio", "validfrom": "2026-12-16", "validto": "2027-01-05", "deposit": "+ 0,15"}
+    both = {**item, "price": "1,99", "priceb": "2,29", "priceApp": "1,69", "pricec": "1 l = 1,99", "subtitle": "1 l"}
+    offer = dennree_offer(both, date(2026, 12, 29))
+    assert offer["product"] == "Bio Saft" and offer["base_price"] == "1 l (1 l = 1,99) zzgl. 0,15 € Pfand"
+    assert (offer["price"], offer["old_price"], offer["loyalty_price"]) == (1.99, 2.29, 1.69)
+    # Coupon abgelaufen, Angebot läuft weiter
+    assert "loyalty_price" not in dennree_offer({**both, "appValidto": "2026-12-22"}, date(2026, 12, 29))
+    app = dennree_offer({**item, "price": "", "priceb": "3,59", "priceApp": "2,99"}, date(2026, 12, 29))
+    assert (app["price"], app["loyalty_price"]) == (3.59, 2.99) and "old_price" not in app
+    assert dennree_offer({**item, "price": ""}, date(2026, 12, 29)) is None  # „20 % Rabatt auf …“

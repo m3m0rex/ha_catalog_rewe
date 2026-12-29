@@ -50,9 +50,11 @@ from .const import (
     MAX_INTERVAL,
     MIN_INTERVAL,
     PROVIDER_ALDI_SUED,
+    PROVIDER_DENNREE,
     PROVIDER_EDEKA,
     PROVIDER_KAUFLAND,
     PROVIDER_LIDL,
+    PROVIDER_NORMA,
     PROVIDER_PENNY,
     PROVIDER_REWE,
     TYPE_BONUS,
@@ -293,6 +295,20 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_edeka_select(self, user_input: dict[str, Any]) -> ConfigFlowResult:
         """EDEKA: Markt auswählen."""
         return await self._async_create_store(PROVIDER_EDEKA, user_input)
+
+    async def async_step_norma(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """NORMA: kein Zertifikat, kein Konto, keine weiteren Angaben."""
+        await self.async_set_unique_id(PROVIDER_NORMA)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title="NORMA", data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_NORMA})
+
+    async def async_step_dennree(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """denns BioMarkt: kein Zertifikat, kein Konto, keine weiteren Angaben."""
+        await self.async_set_unique_id(PROVIDER_DENNREE)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title="denns BioMarkt", data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_DENNREE}
+        )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Zertifikat ist abgelaufen oder fehlt."""

@@ -26,7 +26,9 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 | **EDEKA** | ✅ verfügbar | Angebotsseite deines Markts, mit Öffnungszeiten | EDEKA-App-Preis |
 | Netto MD | 🔜 geplant | je Markt | – |
 | **Kaufland** | ✅ verfügbar | Angebotsseite deiner Filiale, mit Öffnungszeiten | Kaufland-Card-Preis |
-| Norma | 🔜 geplant | Konto | – |
+| **NORMA** | ✅ verfügbar | Angebotsseite norma-online.de, ohne Filialauswahl | NORMA-App-Preis |
+| **denns BioMarkt** | ✅ verfügbar | öffentliche JSON-API (biomarkt.de) | App-Preis |
+| Globus, tegut | 🔜 geplant | – | – |
 
 Wünsche und Reihenfolge gern über die [Issues](https://github.com/m3m0rex/ha_smartoffers/issues).
 
