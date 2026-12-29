@@ -71,7 +71,7 @@ def parse_week(week: dict[str, Any] | None) -> dict[str, Any]:
             }
             regular = parse_price(price_data.get("regularPrice"))
             if regular and price and regular > price:
-                offer["regular_price"] = regular
+                offer["old_price"] = regular
             if brand := _brand(item):
                 offer["brand"] = brand
             bonus = item.get("loyaltyBonus") or {}

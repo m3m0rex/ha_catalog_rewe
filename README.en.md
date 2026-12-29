@@ -58,7 +58,10 @@ The folder is checked every 30 minutes and can be changed in the options.
 | Collected this month | euro | `purchases`, `spent`, `coupons_used`, `coupon_bonus` |
 | Last purchase | euro | `date`, `bonus_earned`, `bonus_actions`, `coupons` |
 
-The `discounts` fields are also recognised by [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card).
+Fields per offer in `discounts`: `product`, `price`, `base_price`, `category`, `picture_link`, `valid_from`,
+`valid_until`, plus `brand`, `old_price`, `loyalty_bonus_value` and `loyalty_bonus_type` if available.
+[SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) recognises the sensors by itself with
+`sources: [auto]`, no `map:` needed.
 
 ## Card
 

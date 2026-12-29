@@ -71,8 +71,40 @@ wird alle 30 Minuten geprüft und lässt sich in den Optionen ändern.
 | Letzter Einkauf | Euro | `date`, `bonus_earned`, `bonus_actions`, `coupons` |
 
 Felder je Angebot in `discounts`: `product`, `price`, `base_price`, `category`, `picture_link`, `valid_from`,
-`valid_until`, dazu falls vorhanden `brand`, `regular_price`, `loyalty_bonus_value` und `loyalty_bonus_type`.
-Diese Felder erkennt auch [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card).
+`valid_until`, dazu falls vorhanden `brand`, `old_price`, `loyalty_bonus_value` und `loyalty_bonus_type`.
+
+### Mit SmartDiscounts
+
+[SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) erkennt die Sensoren mit `auto` von selbst, eine
+Feld-Zuordnung (`map:`) ist nicht nötig:
+
+```yaml
+type: custom:smartdiscounts-card
+list: todo.einkauf
+sources:
+  - auto
+add_to: todo.angebote
+shop_view: smartlists
+all_view: list
+```
+
+Wer die Sensoren lieber einzeln angibt:
+
+```yaml
+sources:
+  - entity: sensor.MEIN_MARKT_angebote
+    store: REWE
+    map:
+      name: product
+      price: price
+      old_price: old_price
+      image: picture_link
+      until: valid_until
+preview_entities:
+  - sensor.MEIN_MARKT_angebote_vorschau
+```
+
+Den alten Preis gibt es nur, wenn REWE ihn nennt. Oft steht dort bloß „Aktion“.
 
 ## Karte
 

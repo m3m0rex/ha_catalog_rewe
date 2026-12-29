@@ -24,8 +24,13 @@ def test_week(raw_offers):
     tea = result["offers"][0]  # steht auch unter „Bonus-Aktionen“, zählt aber nur einmal
     assert (tea["loyalty_bonus_value"], tea["loyalty_bonus_type"], tea["category"]) == (20, "cent", "Obst & Gemüse")
     assert tea["price"] == 1.69 and tea["brand"] == "Musterhof" and tea["valid_until"] == "2026-03-14"
-    assert "regular_price" not in tea  # „Aktion“ ist kein Preis
+    assert "old_price" not in tea  # „Aktion“ ist kein Preis
     assert len(result["pages"]) == 3 and result["pages"][0]["thumbnail"] == "https://img.example.org/1.jpg"
+
+
+def test_old_price():
+    raw = offer("Käse", "1,99 €", priceData={"price": "1,99 €", "regularPrice": "2,99 €"})
+    assert parse_week(week("2026-03-09", "2026-03-14", [raw]))["offers"][0]["old_price"] == 2.99
 
 
 def test_week_tolerates_gaps():
