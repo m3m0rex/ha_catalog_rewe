@@ -7,7 +7,7 @@ const TEXTS = {
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
     setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „Catalog for REWE“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
-    earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", cfg_title: "Überschrift", cfg_entry: "Markt (leer = Auswahl in der Karte)", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", desc: "Prospekt, Angebote und Bonus",
+    earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", cfg_title: "Überschrift", cfg_entry: "Markt (leer = Auswahl in der Karte)", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
     not_an_ebon: "kein lesbarer REWE-eBon", too_large: "zu groß", other: "Fehler beim Hochladen", market: "Markt",
   },
   en: {
@@ -17,7 +17,7 @@ const TEXTS = {
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
     setup: "Settings → Devices & services → Add integration → “Catalog for REWE”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
-    earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", cfg_title: "Title", cfg_entry: "Store (empty = choose in the card)", cfg_views: "Sections", cfg_week: "Week shown first", desc: "Leaflet, offers and bonus",
+    earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", cfg_title: "Title", cfg_entry: "Store (empty = choose in the card)", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
     not_an_ebon: "not a readable REWE eBon", too_large: "too large", other: "upload failed", market: "Store",
   },
 };
@@ -57,6 +57,9 @@ main { padding:16px; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr)); gap:12px; }
 .card { background:var(--card-background-color,#fff); border:1px solid var(--divider-color,#e0e0e0); border-radius:12px; padding:12px; min-width:0; overflow-wrap:anywhere; }
 .offer { display:flex; flex-direction:column; gap:4px; }
+.offer { position:relative; }
+.add { position:absolute; top:8px; right:8px; width:40px; height:40px; min-width:0; padding:0; border-radius:50%; font-size:26px; line-height:1; display:flex; align-items:center; justify-content:center; background:var(--primary-color,#03a9f4); color:var(--text-primary-color,#fff); box-shadow:0 1px 4px rgba(0,0,0,.3); z-index:1; }
+.add.on { background:var(--success-color,#43a047); font-size:16px; font-weight:700; gap:2px; }
 .offer .pic { height:110px; display:flex; align-items:center; justify-content:center; background:#fff; border-radius:8px; }
 .offer img { max-width:100%; max-height:110px; object-fit:contain; }
 .offer .name { font-weight:500; }
@@ -95,6 +98,7 @@ class CatalogReweCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._s = { tab: "leaflet", market: 0, week: 0, page: 0, query: "", category: "", onlyBonus: false };
     this._data = null;
+    this._added = {};
     this._wide = false;
     this._resize = new ResizeObserver(([entry]) => {
       const wide = entry.contentRect.width >= 700;
@@ -111,7 +115,7 @@ class CatalogReweCard extends HTMLElement {
 
   static async getConfigForm() {
     const t = TEXTS[(document.querySelector("home-assistant")?.hass?.language || "de").startsWith("de") ? "de" : "en"];
-    const labels = { title: t.cfg_title, entry: t.cfg_entry, views: t.cfg_views, week: t.cfg_week };
+    const labels = { title: t.cfg_title, entry: t.cfg_entry, views: t.cfg_views, week: t.cfg_week, add_to: t.cfg_add };
     const select = (options, multiple = false) => ({ select: { multiple, mode: "list", options: options.map(([value, label]) => ({ value, label })) } });
     return {
       schema: [
@@ -119,6 +123,7 @@ class CatalogReweCard extends HTMLElement {
         { name: "entry", selector: { config_entry: { integration: "catalog_rewe" } } },
         { name: "views", selector: select(VIEWS.map((v) => [v, t[v]]), true) },
         { name: "week", selector: select([["current", t.this_week], ["next", t.next_week]]) },
+        { name: "add_to", selector: { entity: { domain: "todo" } } },
       ],
       computeLabel: (field) => labels[field.name],
     };
@@ -272,12 +277,22 @@ class CatalogReweCard extends HTMLElement {
   _offer(o) {
     const cent = /cent|ct/i.test(o.loyalty_bonus_type || ""), pct = /pro|perc|%/i.test(o.loyalty_bonus_type || "");
     const bonus = o.loyalty_bonus_value && (pct ? `${o.loyalty_bonus_value} %` : this._money(cent ? o.loyalty_bonus_value / 100 : o.loyalty_bonus_value));
+    const count = this._added[o.product] || 0;
     return h("article", { class: "card offer" },
       h("div", { class: "pic" }, safeUrl(o.picture_link) && picture(o.picture_link, "")),
+      this._config.add_to && h("button", { class: `add${count ? " on" : ""}`, "aria-label": count ? this._t("added", { n: count }) : this._t("add"), onclick: (ev) => { ev.stopPropagation(); this._add(o); } }, count ? `✓${count > 1 ? " " + count : ""}` : "+"),
       h("span", { class: "name" }, o.product),
       h("small", { class: "muted" }, o.base_price || ""),
       bonus && h("span", { class: "badge" }, this._t("bonus_label", { v: bonus })),
       o.price != null && h("span", { class: "price" }, this._money(o.price)));
+  }
+
+  _add(o) {
+    this._added = { ...this._added, [o.product]: (this._added[o.product] || 0) + 1 };
+    if (this._hass && this._config.add_to) {
+      this._hass.callService("todo", "add_item", { entity_id: this._config.add_to, item: o.product }).catch(() => {});
+    }
+    this._render();
   }
 
   _bonusView() {
