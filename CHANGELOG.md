@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0] – in Arbeit
+## [1.0.0] – 2026-12-30
 
 - Neuer Anbieter **PENNY** (Wochenangebote samt PENNY-App-Preis, ohne Konto); Kategorien und Starttag kommen von der Angebotsseite
 - Neuer Anbieter **Kaufland** (Angebote dieser und der nächsten Woche je Filiale, Kaufland-Card-Preise, Öffnungszeiten); Filialsuche nach PLZ, Ort oder Straße
