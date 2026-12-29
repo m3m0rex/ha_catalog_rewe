@@ -49,6 +49,7 @@ from .const import (
     MAX_INTERVAL,
     MIN_INTERVAL,
     PROVIDER_ALDI_SUED,
+    PROVIDER_LIDL,
     PROVIDER_REWE,
     TYPE_BONUS,
     TYPE_MARKET,
@@ -90,7 +91,9 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Was soll eingerichtet werden?"""
-        return self.async_show_menu(step_id="user", menu_options=[PROVIDER_REWE, PROVIDER_ALDI_SUED, TYPE_BONUS])
+        return self.async_show_menu(
+            step_id="user", menu_options=[PROVIDER_REWE, PROVIDER_ALDI_SUED, PROVIDER_LIDL, TYPE_BONUS]
+        )
 
     async def async_step_bonus(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """REWE Bonus aus eBons – ohne Konto und ohne Zertifikat."""
@@ -200,6 +203,12 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
             title="ALDI SÜD",
             data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_ALDI_SUED, CONF_SERVICE_POINT: service_point},
         )
+
+    async def async_step_lidl(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Lidl: kein Zertifikat, kein Konto, keine weiteren Angaben."""
+        await self.async_set_unique_id(PROVIDER_LIDL)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title="Lidl", data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_LIDL})
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Zertifikat ist abgelaufen oder fehlt."""

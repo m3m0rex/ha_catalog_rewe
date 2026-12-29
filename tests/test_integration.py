@@ -331,6 +331,99 @@ async def test_refresh_button(hass, march, stored_cert, aioclient_mock, raw_offe
     assert aioclient_mock.call_count > before  # hat einen neuen Abruf ausgelöst
 
 
+LIDL_OVERVIEW = {
+    "categories": [
+        {
+            "name": "Filial-Angebote",
+            "subcategories": [
+                {
+                    "flyers": [
+                        {
+                            "title": "09.03.2026 – 14.03.2026",
+                            "offerStartDate": "2026-03-09",
+                            "offerEndDate": "2026-03-14",
+                            "flyerJson": "https://endpoints.leaflets.schwarz/v4/flyer?flyer_identifier=cur&client=lidl",
+                        },
+                        {
+                            "title": "16.03.2026 – 21.03.2026",
+                            "offerStartDate": "2026-03-16",
+                            "offerEndDate": "2026-03-21",
+                            "flyerJson": "https://endpoints.leaflets.schwarz/v4/flyer?flyer_identifier=next&client=lidl",
+                        },
+                    ]
+                }
+            ],
+        }
+    ]
+}
+LIDL_FLYER_CUR = {
+    "flyer": {
+        "products": {
+            "1": {
+                "productId": "1",
+                "title": "Bio Bananen",
+                "brand": None,
+                "price": "1.49",
+                "image": "https://www.lidl.de/assets/b.png",
+                "categoryPrimary": "Kategorien/Obst/Bananen",
+            },
+            "2": {
+                "productId": "2",
+                "title": "Kaffee &amp; Co",
+                "brand": "Bellarom",
+                "price": "4.99",
+                "image": "http://unsicher/x.png",
+                "categoryPrimary": "Getränke/Kaffee",
+            },
+        }
+    }
+}
+LIDL_FLYER_NEXT = {
+    "flyer": {
+        "products": {
+            "9": {
+                "productId": "9",
+                "title": "Winterjacke",
+                "brand": None,
+                "price": "19.99",
+                "image": None,
+                "categoryPrimary": "Mode/Jacken",
+            },
+        }
+    }
+}
+
+
+def mock_lidl(aioclient_mock):
+    aioclient_mock.clear_requests()
+    base = "https://endpoints.leaflets.schwarz/v4"
+    aioclient_mock.get(f"{base}/overview", json=LIDL_OVERVIEW)
+    aioclient_mock.get(f"{base}/flyer", json=LIDL_FLYER_CUR)
+
+
+async def test_lidl(hass, march, aioclient_mock):
+    # beide Flyer-URLs liefern je eigene Produkte
+    aioclient_mock.clear_requests()
+    base = "https://endpoints.leaflets.schwarz/v4"
+    aioclient_mock.get(f"{base}/overview", json=LIDL_OVERVIEW)
+    aioclient_mock.get(f"{base}/flyer?flyer_identifier=cur&client=lidl", json=LIDL_FLYER_CUR)
+    aioclient_mock.get(f"{base}/flyer?flyer_identifier=next&client=lidl", json=LIDL_FLYER_NEXT)
+    entry = MockConfigEntry(domain=DOMAIN, title="Lidl", unique_id="lidl", data={"type": "market", "provider": "lidl"})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+    offers = state(hass, "lidl_offers")
+    assert offers.state == "2"
+    banana = offers.attributes["discounts"][0]
+    assert banana["product"] == "Bio Bananen" and banana["price"] == 1.49 and banana["category"] == "Bananen"
+    assert offers.attributes["discounts"][1]["product"] == "Kaffee & Co"  # HTML entschärft
+    assert offers.attributes["discounts"][1]["picture_link"] is None  # unsicheres http verworfen
+    assert offers.attributes["valid_until"] == "2026-03-14"
+    assert state(hass, "lidl_offers_preview").state == "1"  # nächste Woche
+
+
 def test_translations_match():
     base = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 

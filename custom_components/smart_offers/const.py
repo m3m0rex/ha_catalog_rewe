@@ -15,7 +15,8 @@ TYPE_BONUS = "bonus"
 # Markt-Anbieter
 PROVIDER_REWE = "rewe"
 PROVIDER_ALDI_SUED = "aldi_sued"
-MARKET_PROVIDERS = (PROVIDER_REWE, PROVIDER_ALDI_SUED)
+PROVIDER_LIDL = "lidl"
+MARKET_PROVIDERS = (PROVIDER_REWE, PROVIDER_ALDI_SUED, PROVIDER_LIDL)
 
 # ALDI SÜD: Standard-Markt (servicePoint der Angebote-Seite); je Markt kaum unterschiedlich
 DEFAULT_ALDI_SERVICE_POINT = "B384"

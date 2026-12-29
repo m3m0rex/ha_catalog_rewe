@@ -8,9 +8,10 @@ from homeassistant.core import HomeAssistant
 from ..const import CONF_PROVIDER, PROVIDER_REWE
 from .aldi import AldiSuedProvider
 from .base import MarketProvider
+from .lidl import LidlProvider
 from .rewe import ReweProvider
 
-_PROVIDERS: dict[str, type[MarketProvider]] = {p.key: p for p in (ReweProvider, AldiSuedProvider)}
+_PROVIDERS: dict[str, type[MarketProvider]] = {p.key: p for p in (ReweProvider, AldiSuedProvider, LidlProvider)}
 
 
 def build_provider(hass: HomeAssistant, entry: ConfigEntry) -> MarketProvider:

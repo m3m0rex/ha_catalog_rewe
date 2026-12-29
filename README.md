@@ -18,9 +18,9 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 | --- | --- | --- | --- |
 | **REWE** | ✅ verfügbar | eigene Schnittstelle (Client-Zertifikat) | REWE Bonus aus eBons |
 | **ALDI SÜD** | ✅ verfügbar | öffentliche JSON-API (asl.api.aldi-sued.de) | – |
-| ALDI Nord | 🔜 geplant | JSON im HTML | – |
+| ALDI Nord | ⏸ wartet | kein Prospekt über die Feiertage | – |
 | PENNY | 🔜 geplant | HTML + JSON-API | Bon |
-| Lidl | 🔜 geplant | Prospekt-API | Lidl Plus (Konto) |
+| **Lidl** | ✅ verfügbar | Prospekt-API (leaflets.schwarz) | Lidl Plus (geplant) |
 | EDEKA / Netto MD | 🔜 geplant | je Markt | – |
 | Kaufland | 🔜 geplant | eigener Stack | Kaufland Card |
 | Norma | 🔜 geplant | Konto | – |

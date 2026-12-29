@@ -176,3 +176,62 @@ def test_aldi_offer():
 
     assert aldi_offer({"name": "", "price": {"amount": 100}}) is None
     assert aldi_offer({"name": "X", "price": {}}) is None
+
+
+LIDL_OVERVIEW = {
+    "categories": [
+        {"name": "Lidl-Reisen", "subcategories": []},
+        {
+            "name": "Filial-Angebote",
+            "subcategories": [
+                {
+                    "flyers": [
+                        {
+                            "title": "09.03.2026 – 14.03.2026",
+                            "offerStartDate": "2026-03-09",
+                            "offerEndDate": "2026-03-14",
+                            "flyerJson": "https://endpoints.leaflets.schwarz/v4/flyer?flyer_identifier=cur&client=lidl",
+                        },
+                        {
+                            "title": "Tausche Punkte",
+                            "offerStartDate": "2026-01-01",
+                            "offerEndDate": "2050-01-01",
+                            "flyerJson": "x",
+                        },
+                    ]
+                }
+            ],
+        },
+    ]
+}
+LIDL_PRODUCT = {
+    "productId": "1",
+    "title": "ESMARA®  Nicki-Hausanzug",
+    "brand": "ESMARA®",
+    "price": "9.99",
+    "image": "https://www.lidl.de/assets/x.png",
+    "categoryPrimary": "Kategorien/Mode/Damenmode/Homewear/Hausanzüge",
+}
+
+
+def test_lidl_weekly_flyers():
+    from custom_components.smart_offers.providers.lidl import weekly_flyers
+
+    flyers = weekly_flyers(LIDL_OVERVIEW)
+    assert len(flyers) == 1  # „Tausche Punkte“ ist kein Wochenprospekt
+    assert flyers[0] == {
+        "url": "https://endpoints.leaflets.schwarz/v4/flyer?flyer_identifier=cur&client=lidl",
+        "start": "2026-03-09",
+        "end": "2026-03-14",
+    }
+
+
+def test_lidl_offer():
+    from custom_components.smart_offers.providers.lidl import lidl_offer
+
+    offer = lidl_offer(LIDL_PRODUCT, "2026-03-09", "2026-03-14")
+    assert offer["product"] == "ESMARA® Nicki-Hausanzug" and offer["price"] == 9.99
+    assert offer["category"] == "Hausanzüge" and offer["brand"] == "ESMARA®"
+    assert offer["picture_link"] == "https://www.lidl.de/assets/x.png"
+    assert offer["valid_from"] == "2026-03-09" and offer["valid_until"] == "2026-03-14"
+    assert lidl_offer({"title": "X", "price": None}, "a", "b") is None
