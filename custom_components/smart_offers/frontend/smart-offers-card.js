@@ -95,7 +95,6 @@ main { padding:16px; }
 .more { display:block; margin:12px auto 0; border:1px solid var(--divider-color,#ddd); }
 .book img { cursor:zoom-in; }
 .book img:focus-visible { outline:3px solid var(--primary-color,#03a9f4); }
-#root { display:contents; }
 dialog { width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#111; color:#fff; }
 dialog[open] { display:flex; flex-direction:column; }
 dialog .bar { display:flex; align-items:center; justify-content:center; gap:12px; padding:4px 8px; }
@@ -150,7 +149,8 @@ class SmartOffersCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._s = { tab: "leaflet", market: 0, week: 0, page: 0, query: "", category: "", onlyBonus: false, sort: "default", limit: 0 };
     this._data = null;
-    this._root = h("div", { id: "root" });
+    // Der Rahmen bleibt bestehen: Ein neuer ha-card zeigt seinen Inhalt erst verzögert, Fokus und Scrollposition gingen verloren
+    this._root = h("ha-card");
     this._zoom = h("dialog", { onclose: () => { this._zoomPage = null; } });
     this.shadowRoot.append(h("style", {}, CSS), this._root, this._zoom);
     this._added = {};
@@ -293,10 +293,9 @@ class SmartOffersCard extends HTMLElement {
     const scroll = this.shadowRoot.querySelector(".scroll")?.scrollTop;
     const across = this.shadowRoot.querySelector(".strip")?.scrollLeft;
     this._root.replaceChildren(
-      h("ha-card", {},
-        this._config.title && h("h1", {}, this._config.title),
+      ...[this._config.title && h("h1", {}, this._config.title),
         this._views.length > 1 && h("div", { role: "tablist" }, this._views.map(tab)),
-        h("main", {}, this._error ? h("p", { class: "empty" }, this._t("failed")) : !this._data ? "" : this._s.tab === "bonus" ? this._bonusView() : this._marketView())));
+        h("main", {}, this._error ? h("p", { class: "empty" }, this._t("failed")) : !this._data ? "" : this._s.tab === "bonus" ? this._bonusView() : this._marketView())].filter(Boolean));
     const strip = this.shadowRoot.querySelector(".thumbs");
     if (strip) {
       strip.scrollLeft = thumbs || 0;
@@ -376,6 +375,12 @@ class SmartOffersCard extends HTMLElement {
     if (page !== this._s.page) this._set({ page });
   }
 
+  // Beim Tippen nur die Treffer erneuern; das Suchfeld bleibt unberührt (Bildschirmtastatur, Wortvorschläge)
+  _search(query) {
+    Object.assign(this._s, { query, limit: 0 });
+    this.shadowRoot.querySelector(".results")?.replaceWith(this._offersView(this._week).at(-1));
+  }
+
   _offersView(week) {
     const s = this._s, c = this._config, shown = (name) => !this._hide.has(name);
     const words = s.query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -392,14 +397,14 @@ class SmartOffersCard extends HTMLElement {
     const layout = { list: "list scroll", row: "strip" }[c.layout] || "grid scroll";
     return [
       ["search", "category", "sort", "bonus"].some(shown) && h("div", { class: "tools" },
-        shown("search") && h("input", { type: "search", "data-key": "search", value: s.query, placeholder: this._t("search"), "aria-label": this._t("search"), oninput: (ev) => this._set({ query: ev.target.value, limit: 0 }) }),
+        shown("search") && h("input", { type: "search", "data-key": "search", value: s.query, placeholder: this._t("search"), "aria-label": this._t("search"), oninput: (ev) => this._search(ev.target.value) }),
         shown("category") && h("select", { "data-key": "category", "aria-label": this._t("all"), onchange: (ev) => this._set({ category: ev.target.value, limit: 0 }) },
           h("option", { value: "" }, this._t("all")), categories.map((name) => h("option", { value: name, selected: name === s.category }, name))),
         shown("sort") && h("select", { "data-key": "sort", "aria-label": this._t("sort"), onchange: (ev) => this._set({ sort: ev.target.value, limit: 0 }) },
           SORTS.map((v) => h("option", { value: v, selected: v === s.sort }, this._t(`sort_${v}`)))),
         shown("bonus") && h("label", {}, h("input", { type: "checkbox", "data-key": "only-bonus", checked: s.onlyBonus, onchange: (ev) => this._set({ onlyBonus: ev.target.checked, limit: 0 }) }), this._t("only_bonus"))),
-      list.length ? h("div", { class: layout }, list.slice(0, limit).map((o) => this._offer(o))) : h("p", { class: "empty" }, this._t("no_offers")),
-      list.length > limit && h("button", { class: "more", "data-key": "more", onclick: () => this._set({ limit: limit + STEP }) }, this._t("more", { n: list.length - limit }))];
+      h("div", { class: "results" }, list.length ? h("div", { class: layout }, list.slice(0, limit).map((o) => this._offer(o))) : h("p", { class: "empty" }, this._t("no_offers")),
+        list.length > limit && h("button", { class: "more", "data-key": "more", onclick: () => this._set({ limit: limit + STEP }) }, this._t("more", { n: list.length - limit })))];
   }
 
   _offer(o) {

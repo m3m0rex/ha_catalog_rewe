@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.1] – 2026-12-30
+
+- Karte: Das Suchfeld verliert beim Tippen nicht mehr den Fokus; auch die Scrollposition bleibt beim Aktualisieren erhalten
+
 ## [1.0.0] – 2026-12-30
 
 - Neuer Anbieter **PENNY** (Wochenangebote samt PENNY-App-Preis, ohne Konto); Kategorien und Starttag kommen von der Angebotsseite

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 DOMAIN = "smart_offers"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 CONF_PROVIDER = "provider"
 CONF_TYPE = "type"
