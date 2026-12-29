@@ -272,6 +272,7 @@ def test_penny_offer():
         "valid_until": "2026-03-14",
         "old_price": 4.79,
         "loyalty_price": 2.99,
+        "loyalty_name": "App",
         "loyalty_bonus_value": 34,
         "loyalty_bonus_type": "cent",
     }
@@ -294,3 +295,57 @@ def test_penny_skips_tiles_without_price():
 
     assert penny_offer({"title": "Pflege", "price": "20% Rabatt"}, "a", "b", "c") is None
     assert penny_offer({"uuid": "werbung"}, "a", "b", "c") is None
+
+
+def test_kaufland_offer():
+    from custom_components.smart_offers.providers.kaufland import kaufland_offer
+
+    base = {"title": "MARKE", "subtitle": "Kräuter-Butter ", "unit": "je 100 g", "salesFrom": "a", "salesTo": "b"}
+    offer = kaufland_offer(
+        {
+            **base,
+            "formattedPrice": "1.29",
+            "formattedOldPrice": "UVP 2.19",
+            "formattedBasePrice": "(1 kg = 12.90)",
+            "loyaltyFormattedPrice": "0.99*",
+            "listImage": "https://k.example/x",
+            "listImageRenditions": {"322": "gross"},
+        },
+        "Kühlung",
+    )
+    assert offer["product"] == "MARKE Kräuter-Butter" and offer["brand"] == "MARKE"
+    assert (offer["price"], offer["old_price"], offer["loyalty_price"]) == (1.29, 2.19, 0.99)
+    assert offer["loyalty_name"] == "Card" and offer["loyalty_bonus_value"] == 30
+    assert offer["base_price"] == "je 100 g (1 kg = 12.90)"
+    assert offer["picture_link"] == "https://k.example/x?gross"
+    # Nur mit Karte reduziert: price ist 0, der Regalpreis steht beim Kartenpreis
+    card = kaufland_offer(
+        {**base, "price": 0, "loyaltyFormattedPrice": "0.99*", "loyaltyFormattedOldPrice": "1.29"}, "c"
+    )
+    assert (card["price"], card["loyalty_price"]) == (1.29, 0.99)
+    assert kaufland_offer(base, "c") is None
+
+
+def test_kaufland_stores_and_hours():
+    from custom_components.smart_offers.providers.kaufland import find_stores, kaufland_hours
+
+    stores = [
+        {"n": "DE1", "cn": "Kaufland Wuppertal", "pc": "42285", "sn": "Weg 1", "t": "Wuppertal"},
+        {"n": "DE2", "cn": "Kaufland Ahaus", "pc": "48683", "sn": "Allee 2", "t": "Ahaus"},
+    ]
+    assert [s["n"] for s in find_stores(stores, "42103")] == ["DE1"]  # nächstgelegener PLZ-Bereich
+    assert [s["n"] for s in find_stores(stores, "ahaus allee")] == ["DE2"]
+    assert find_stores(stores, "99999") == [] == find_stores(stores, "Nirgendwo")
+
+    hours = kaufland_hours({"wod": ["Thursday|07:00|22:00", "Sunday|00:00|00:00"], "sod": ["2026-12-31|07:00|18:00"]})
+    assert is_open(hours, datetime(2026, 12, 17, 20, 0)) is True
+    assert is_open(hours, datetime(2026, 12, 31, 20, 0)) is False  # Silvester schließt früher
+    assert is_open(hours, datetime(2026, 12, 20, 12, 0)) is False
+
+
+def test_kaufland_page_without_data():
+    from custom_components.smart_offers.api import CatalogError
+    from custom_components.smart_offers.providers.kaufland import kaufland_categories
+
+    with pytest.raises(CatalogError):
+        kaufland_categories("<html>Wartung</html>")

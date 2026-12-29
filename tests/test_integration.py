@@ -462,6 +462,46 @@ async def test_penny(hass, march, aioclient_mock):
     assert state(hass, "penny_offers_preview").state == "1"
 
 
+async def test_kaufland(hass, march, aioclient_mock):
+    def item(number, title, price, start, end):
+        return {"klNr": number, "title": title, "formattedPrice": price, "salesFrom": start, "salesTo": end}
+
+    week, later = ("2026-03-09", "2026-03-14"), ("2026-03-16", "2026-03-21")
+    categories = [
+        {"displayName": "Knüller", "main": False, "offers": [item("1", "Zitronen", "1.99", *week)]},
+        {"displayName": "Obst", "main": True, "offers": [item("1", "Zitronen", "1.99", *week)]},
+        {"displayName": "Alt", "main": True, "offers": [item("2", "Vorbei", "1.00", "2026-03-02", "2026-03-07")]},
+        {"displayName": "Nächste Woche", "main": False, "offers": [item("3", "Kiwi", "0.25", *later)]},
+    ]
+    data = {"component": "OfferTemplate", "props": {"offerData": {"cycles": [{"categories": categories}]}}}
+    store = {"n": "DE2713", "cn": "Kaufland Musterstadt", "sn": "Weg 8", "pc": "12345", "t": "Musterstadt"}
+    store["wod"] = ["Monday|07:00|22:00"]
+    aioclient_mock.clear_requests()
+    aioclient_mock.get("https://filiale.kaufland.de/.klstorefinder.json", json=[store])
+    aioclient_mock.get(
+        "https://filiale.kaufland.de/angebote/uebersicht.html",
+        text=f"<script>window.SSR['x'] = {json.dumps(data, separators=(',', ':'))};</script>",
+    )
+
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": "user"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "kaufland"})
+    result = await flow.async_configure(result["flow_id"], {"query": "Nirgendwo"})
+    assert result["errors"] == {"base": "no_markets"}
+    result = await flow.async_configure(result["flow_id"], {"query": "12345"})
+    result = await flow.async_configure(result["flow_id"], {"market_id": "DE2713"})
+    assert result["type"] == "create_entry" and result["title"] == "Kaufland Musterstadt Weg 8"
+    await hass.async_block_till_done()
+
+    prefix = "kaufland_DE2713"
+    offers = state(hass, f"{prefix}_offers").attributes["discounts"]
+    assert [(o["product"], o["category"]) for o in offers] == [("Zitronen", "Obst")]
+    assert state(hass, f"{prefix}_offers_preview").state == "1"
+    assert state(hass, f"{prefix}_open", "binary_sensor").attributes["opening_hours"] == {"Mo": "07:00 - 22:00"}
+    page_calls = [c for c in aioclient_mock.mock_calls if c[1].path.endswith("uebersicht.html")]
+    assert page_calls[0][3]["Cookie"] == "x-aem-variant=DE2713"
+
+
 def test_translations_match():
     base = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 

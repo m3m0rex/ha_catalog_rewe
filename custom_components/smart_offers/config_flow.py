@@ -46,15 +46,18 @@ from .const import (
     DEFAULT_FOLDER,
     DEFAULT_INTERVAL,
     DOMAIN,
+    MARKET_PROVIDERS,
     MAX_INTERVAL,
     MIN_INTERVAL,
     PROVIDER_ALDI_SUED,
+    PROVIDER_KAUFLAND,
     PROVIDER_LIDL,
     PROVIDER_PENNY,
     PROVIDER_REWE,
     TYPE_BONUS,
     TYPE_MARKET,
 )
+from .providers import kaufland
 
 MAX_PEM_BYTES = 64 * 1024
 CERT_SCHEMA = vol.Schema(
@@ -92,9 +95,7 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Was soll eingerichtet werden?"""
-        return self.async_show_menu(
-            step_id="user", menu_options=[PROVIDER_REWE, PROVIDER_ALDI_SUED, PROVIDER_LIDL, PROVIDER_PENNY, TYPE_BONUS]
-        )
+        return self.async_show_menu(step_id="user", menu_options=[*MARKET_PROVIDERS, TYPE_BONUS])
 
     async def async_step_bonus(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """REWE Bonus aus eBons – ohne Konto und ohne Zertifikat."""
@@ -216,6 +217,50 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(PROVIDER_PENNY)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title="PENNY", data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_PENNY})
+
+    async def async_step_kaufland(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Kaufland: Filiale suchen."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                stores = await kaufland.async_get_stores(kaufland.create_session(self.hass))
+            except CatalogError:
+                errors["base"] = "cannot_connect"
+            else:
+                self._markets = {
+                    s["n"]: f"{s.get('cn')} · {s.get('sn')} · {s.get('pc')} {s.get('t')}"
+                    for s in kaufland.find_stores(stores, user_input[CONF_QUERY])[:50]
+                }
+                if self._markets:
+                    return await self.async_step_kaufland_select()
+                errors["base"] = "no_markets"
+        return self.async_show_form(
+            step_id="kaufland",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required(CONF_QUERY): vol.All(TextSelector(), vol.Length(min=2, max=80))}),
+                user_input,
+            ),
+            errors=errors,
+        )
+
+    async def async_step_kaufland_select(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Kaufland: Filiale auswählen."""
+        if user_input is not None:
+            market_id = user_input[CONF_MARKET_ID]
+            await self.async_set_unique_id(f"{PROVIDER_KAUFLAND}_{market_id}")
+            self._abort_if_unique_id_configured()
+            name, street, _ = self._markets[market_id].split(" · ", 2)
+            return self.async_create_entry(
+                title=f"{name} {street}",
+                data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_KAUFLAND, CONF_MARKET_ID: market_id},
+            )
+        options = [SelectOptionDict(value=k, label=v) for k, v in self._markets.items()]
+        return self.async_show_form(
+            step_id="kaufland_select",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_MARKET_ID): SelectSelector(SelectSelectorConfig(options=options))}
+            ),
+        )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Zertifikat ist abgelaufen oder fehlt."""

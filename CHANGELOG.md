@@ -3,7 +3,8 @@
 ## [0.3.0] – in Arbeit
 
 - Neuer Anbieter **PENNY** (Wochenangebote samt PENNY-App-Preis, ohne Konto); Kategorien und Starttag kommen von der Angebotsseite
-- Karte: App-Preise erscheinen als „2,99 € mit App“ statt als Bonus
+- Neuer Anbieter **Kaufland** (Angebote dieser und der nächsten Woche je Filiale, Kaufland-Card-Preise, Öffnungszeiten); Filialsuche nach PLZ, Ort oder Straße
+- Karte: App- und Kartenpreise erscheinen als „2,99 € mit App“ bzw. „mit Card“ statt als Bonus
 
 ## [0.2.0]
 

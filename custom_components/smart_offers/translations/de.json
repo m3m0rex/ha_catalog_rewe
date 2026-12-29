@@ -8,6 +8,7 @@
           "aldi_sued": "ALDI SÜD: Wochenangebote",
           "lidl": "Lidl: Wochenangebote",
           "penny": "PENNY: Wochenangebote inkl. App-Preis",
+          "kaufland": "Kaufland: Angebote deiner Filiale inkl. Card-Preis",
           "bonus": "REWE Bonus: Guthaben und Coupons aus eBons"
         }
       },
@@ -57,12 +58,24 @@
         "data": {
           "service_point": "Markt-Kennung (servicePoint)"
         }
+      },
+      "kaufland": {
+        "title": "Kaufland-Filiale suchen",
+        "data": {
+          "query": "Postleitzahl, Ort oder Straße"
+        }
+      },
+      "kaufland_select": {
+        "title": "Filiale auswählen",
+        "data": {
+          "market_id": "Filiale"
+        }
       }
     },
     "error": {
       "invalid_certificate": "Zertifikat und Schlüssel sind nicht lesbar, passen nicht zusammen oder sind abgelaufen.",
       "access_denied": "REWE lehnt die Anfrage ab. Entweder ist das Zertifikat nicht mehr gültig oder REWE sperrt den Zugriff. Bitte versuche es nicht in kurzen Abständen erneut.",
-      "cannot_connect": "REWE ist gerade nicht erreichbar.",
+      "cannot_connect": "Der Händler ist gerade nicht erreichbar.",
       "no_markets": "Kein Markt gefunden."
     },
     "abort": {

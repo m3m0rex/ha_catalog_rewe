@@ -7,7 +7,7 @@ const TEXTS = {
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
     setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „SmartOffers“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
-    earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", app_label: "{v} mit App", cfg_title: "Überschrift", cfg_entry: "Markt (leer = Auswahl in der Karte)", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
+    earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", loyalty_label: "{v} mit {name}", cfg_title: "Überschrift", cfg_entry: "Markt (leer = Auswahl in der Karte)", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
     not_an_ebon: "kein lesbarer REWE-eBon", too_large: "zu groß", other: "Fehler beim Hochladen", market: "Markt",
   },
   en: {
@@ -17,7 +17,7 @@ const TEXTS = {
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
     setup: "Settings → Devices & services → Add integration → “SmartOffers”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
-    earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", app_label: "{v} with app", cfg_title: "Title", cfg_entry: "Store (empty = choose in the card)", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
+    earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", loyalty_label: "{v} with {name}", cfg_title: "Title", cfg_entry: "Store (empty = choose in the card)", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
     not_an_ebon: "not a readable REWE eBon", too_large: "too large", other: "upload failed", market: "Store",
   },
 };
@@ -283,7 +283,7 @@ class CatalogReweCard extends HTMLElement {
       this._config.add_to && h("button", { class: `add${count ? " on" : ""}`, "aria-label": count ? this._t("added", { n: count }) : this._t("add"), onclick: (ev) => { ev.stopPropagation(); this._add(o); } }, count ? `✓${count > 1 ? " " + count : ""}` : "+"),
       h("span", { class: "name" }, o.product),
       h("small", { class: "muted" }, o.base_price || ""),
-      o.loyalty_price != null ? h("span", { class: "badge" }, this._t("app_label", { v: this._money(o.loyalty_price) }))
+      o.loyalty_price != null ? h("span", { class: "badge" }, this._t("loyalty_label", { v: this._money(o.loyalty_price), name: o.loyalty_name || "App" }))
         : bonus && h("span", { class: "badge" }, this._t("bonus_label", { v: bonus })),
       o.price != null && h("span", { class: "price" }, this._money(o.price)));
   }

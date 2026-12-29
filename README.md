@@ -24,7 +24,7 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 | **PENNY** | ✅ verfügbar | Angebotsseite penny.de, ohne Marktauswahl | PENNY-App-Preis |
 | **Lidl** | ✅ verfügbar | Prospekt-API (leaflets.schwarz) | Lidl Plus (geplant) |
 | EDEKA / Netto MD | 🔜 geplant | je Markt | – |
-| Kaufland | 🔜 geplant | eigener Stack | Kaufland Card |
+| **Kaufland** | ✅ verfügbar | Angebotsseite deiner Filiale, mit Öffnungszeiten | Kaufland-Card-Preis |
 | Norma | 🔜 geplant | Konto | – |
 
 Wünsche und Reihenfolge gern über die [Issues](https://github.com/m3m0rex/ha_smartoffers/issues).

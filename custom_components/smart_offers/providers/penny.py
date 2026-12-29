@@ -92,6 +92,7 @@ def penny_offer(tile: dict[str, Any], start: str, end: str, category: str) -> di
         offer["old_price"] = old_price
     if app_price is not None and app_price < price:
         offer["loyalty_price"] = app_price
+        offer["loyalty_name"] = "App"
         offer["loyalty_bonus_value"] = round((price - app_price) * 100)
         offer["loyalty_bonus_type"] = "cent"
     return offer

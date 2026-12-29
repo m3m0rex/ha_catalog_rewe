@@ -8,6 +8,7 @@
           "aldi_sued": "ALDI SÜD: weekly offers",
           "lidl": "Lidl: weekly offers",
           "penny": "PENNY: weekly offers incl. app price",
+          "kaufland": "Kaufland: offers of your store incl. Card price",
           "bonus": "REWE Bonus: balance and coupons from eBons"
         }
       },
@@ -57,12 +58,24 @@
         "data": {
           "service_point": "Store id (servicePoint)"
         }
+      },
+      "kaufland": {
+        "title": "Find a Kaufland store",
+        "data": {
+          "query": "Postcode, town or street"
+        }
+      },
+      "kaufland_select": {
+        "title": "Choose a store",
+        "data": {
+          "market_id": "Store"
+        }
       }
     },
     "error": {
       "invalid_certificate": "Certificate and key are unreadable, do not match or have expired.",
       "access_denied": "REWE rejects the request. Either the certificate is no longer valid or REWE blocks access. Please do not retry in quick succession.",
-      "cannot_connect": "REWE cannot be reached right now.",
+      "cannot_connect": "The retailer cannot be reached right now.",
       "no_markets": "No store found."
     },
     "abort": {
