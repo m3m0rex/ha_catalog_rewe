@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "What do you want to set up?",
+        "menu_options": {
+          "market": "Store: leaflet and offers",
+          "bonus": "REWE Bonus: balance and coupons from eBons"
+        }
+      },
+      "bonus": {
+        "title": "REWE Bonus",
+        "description": "Reads balance, collected bonus and used coupons from your eBons (PDF receipts). No REWE login is needed and nothing is sent to the internet.\n\nPut the PDFs into the folder `{folder}` inside your Home Assistant configuration folder, or upload them in the “Leaflet (REWE)” dashboard card."
+      },
+      "certificate": {
+        "title": "Client certificate",
+        "description": "REWE's API only answers requests that present a client certificate. This integration does not include one, you have to provide it yourself. It stays local in your Home Assistant.",
+        "data": {
+          "certificate": "Certificate (PEM)",
+          "key": "Private key (PEM, no password)"
+        }
+      },
+      "search": {
+        "title": "Find a store",
+        "data": {
+          "query": "Postcode, town or street"
+        }
+      },
+      "select": {
+        "title": "Select a store",
+        "data": {
+          "market_id": "Store"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew certificate",
+        "description": "The client certificate is missing, expired or was rejected. Please upload a valid one.",
+        "data": {
+          "certificate": "Certificate (PEM)",
+          "key": "Private key (PEM, no password)"
+        }
+      },
+      "reconfigure": {
+        "title": "Replace certificate",
+        "description": "Applies to all configured stores. The store itself stays unchanged.",
+        "data": {
+          "certificate": "Certificate (PEM)",
+          "key": "Private key (PEM, no password)"
+        }
+      }
+    },
+    "error": {
+      "invalid_certificate": "Certificate and key are unreadable, do not match or have expired.",
+      "access_denied": "REWE rejects the request. Either the certificate is no longer valid or REWE blocks access. Please do not retry in quick succession.",
+      "cannot_connect": "REWE cannot be reached right now.",
+      "no_markets": "No store found."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "reauth_successful": "The certificate was renewed.",
+      "reconfigure_successful": "The certificate was replaced.",
+      "nothing_to_reconfigure": "There is nothing to reconfigure here. Change the folder in the options."
+    }
+  },
+  "options": {
+    "step": {
+      "market": {
+        "title": "Options",
+        "data": {
+          "interval_hours": "Update interval",
+          "watch": "Watch list"
+        },
+        "data_description": {
+          "watch": "Each term creates a sensor with the lowest price, e.g. “Butter”. All words of a term must occur."
+        }
+      },
+      "bonus": {
+        "title": "Options",
+        "data": {
+          "folder": "eBon folder"
+        },
+        "data_description": {
+          "folder": "Inside the Home Assistant configuration folder."
+        }
+      }
+    },
+    "error": {
+      "invalid_folder": "Please enter a folder inside the configuration folder, not hidden and without “..”."
+    }
+  },
+  "issues": {
+    "access_denied": {
+      "title": "REWE rejects requests for {market}",
+      "description": "Either the client certificate is no longer valid or REWE blocks access. The stored leaflet stays visible while it is valid. The next attempt follows automatically after at least 6 hours.\n\nYou can provide a new certificate via “Reconfigure” on the store."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "open": {
+        "name": "Store",
+        "state": {
+          "on": "Open",
+          "off": "Closed"
+        }
+      }
+    },
+    "image": {
+      "leaflet": {
+        "name": "Leaflet"
+      },
+      "leaflet_preview": {
+        "name": "Leaflet preview"
+      }
+    },
+    "sensor": {
+      "offers": {
+        "name": "Offers"
+      },
+      "offers_preview": {
+        "name": "Offers preview"
+      },
+      "bonus_offers": {
+        "name": "Bonus offers"
+      },
+      "bonus_offers_preview": {
+        "name": "Bonus offers preview"
+      },
+      "watch": {
+        "name": "Watch list {term}"
+      },
+      "recalls": {
+        "name": "Product recalls"
+      },
+      "balance": {
+        "name": "Balance"
+      },
+      "earned_month": {
+        "name": "Collected this month"
+      },
+      "last_receipt": {
+        "name": "Last purchase"
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Was möchtest du einrichten?",
+        "menu_options": {
+          "market": "Markt: Prospekt und Angebote",
+          "bonus": "REWE Bonus: Guthaben und Coupons aus eBons"
+        }
+      },
+      "bonus": {
+        "title": "REWE Bonus",
+        "description": "Liest Guthaben, gesammelten Bonus und genutzte Coupons aus deinen eBons (PDF). Dafür ist keine Anmeldung bei REWE nötig, und es wird nichts ins Internet übertragen.\n\nLege die PDFs in den Ordner `{folder}` in deinem Home-Assistant-Konfigurationsordner oder lade sie in der Karte „Prospekt (REWE)“ hoch."
+      },
+      "certificate": {
+        "title": "Client-Zertifikat",
+        "description": "Die Schnittstelle von REWE antwortet nur mit einem Client-Zertifikat. Diese Integration enthält keines, du musst es selbst bereitstellen. Es bleibt lokal in deinem Home Assistant.",
+        "data": {
+          "certificate": "Zertifikat (PEM)",
+          "key": "Privater Schlüssel (PEM, ohne Passwort)"
+        }
+      },
+      "search": {
+        "title": "Markt suchen",
+        "data": {
+          "query": "Postleitzahl, Ort oder Straße"
+        }
+      },
+      "select": {
+        "title": "Markt auswählen",
+        "data": {
+          "market_id": "Markt"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Zertifikat erneuern",
+        "description": "Das Client-Zertifikat fehlt, ist abgelaufen oder wurde abgelehnt. Bitte lade ein gültiges hoch.",
+        "data": {
+          "certificate": "Zertifikat (PEM)",
+          "key": "Privater Schlüssel (PEM, ohne Passwort)"
+        }
+      },
+      "reconfigure": {
+        "title": "Zertifikat austauschen",
+        "description": "Gilt für alle eingerichteten Märkte. Der Markt selbst bleibt unverändert.",
+        "data": {
+          "certificate": "Zertifikat (PEM)",
+          "key": "Privater Schlüssel (PEM, ohne Passwort)"
+        }
+      }
+    },
+    "error": {
+      "invalid_certificate": "Zertifikat und Schlüssel sind nicht lesbar, passen nicht zusammen oder sind abgelaufen.",
+      "access_denied": "REWE lehnt die Anfrage ab. Entweder ist das Zertifikat nicht mehr gültig oder REWE sperrt den Zugriff. Bitte versuche es nicht in kurzen Abständen erneut.",
+      "cannot_connect": "REWE ist gerade nicht erreichbar.",
+      "no_markets": "Kein Markt gefunden."
+    },
+    "abort": {
+      "already_configured": "Ist bereits eingerichtet.",
+      "reauth_successful": "Das Zertifikat wurde erneuert.",
+      "reconfigure_successful": "Das Zertifikat wurde ausgetauscht.",
+      "nothing_to_reconfigure": "Hier gibt es nichts neu einzurichten. Den Ordner änderst du in den Optionen."
+    }
+  },
+  "options": {
+    "step": {
+      "market": {
+        "title": "Optionen",
+        "data": {
+          "interval_hours": "Abstand der Abfragen",
+          "watch": "Merkliste"
+        },
+        "data_description": {
+          "watch": "Je Begriff entsteht ein Sensor mit dem günstigsten Preis, z. B. „Butter“. Alle Wörter eines Begriffs müssen vorkommen."
+        }
+      },
+      "bonus": {
+        "title": "Optionen",
+        "data": {
+          "folder": "Ordner für eBons"
+        },
+        "data_description": {
+          "folder": "Innerhalb des Konfigurationsordners von Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "invalid_folder": "Bitte einen Ordner innerhalb des Konfigurationsordners angeben, nicht versteckt und ohne „..“."
+    }
+  },
+  "issues": {
+    "access_denied": {
+      "title": "REWE lehnt Anfragen für {market} ab",
+      "description": "Entweder ist das Client-Zertifikat nicht mehr gültig oder REWE sperrt den Zugriff. Solange der gespeicherte Prospekt gilt, bleibt er sichtbar. Der nächste Versuch folgt automatisch nach mindestens 6 Stunden.\n\nEin neues Zertifikat hinterlegst du über „Neu konfigurieren“ beim Markt."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "open": {
+        "name": "Markt",
+        "state": {
+          "on": "Geöffnet",
+          "off": "Geschlossen"
+        }
+      }
+    },
+    "image": {
+      "leaflet": {
+        "name": "Prospekt"
+      },
+      "leaflet_preview": {
+        "name": "Prospekt Vorschau"
+      }
+    },
+    "sensor": {
+      "offers": {
+        "name": "Angebote"
+      },
+      "offers_preview": {
+        "name": "Angebote Vorschau"
+      },
+      "bonus_offers": {
+        "name": "Bonus-Aktionen"
+      },
+      "bonus_offers_preview": {
+        "name": "Bonus-Aktionen Vorschau"
+      },
+      "watch": {
+        "name": "Merkliste {term}"
+      },
+      "recalls": {
+        "name": "Produktrückrufe"
+      },
+      "balance": {
+        "name": "Guthaben"
+      },
+      "earned_month": {
+        "name": "Gesammelt diesen Monat"
+      },
+      "last_receipt": {
+        "name": "Letzter Einkauf"
+      }
+    }
+  }
+}

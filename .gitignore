@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Zertifikate und eBons gehören nie ins Repository
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.apk
+*.pdf

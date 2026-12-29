@@ -1,0 +1,264 @@
+"""Einrichtung, Sensoren, Fehlerfälle und Karte in Home Assistant."""
+
+from contextlib import contextmanager
+from datetime import timedelta
+from http import HTTPStatus
+import json
+from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
+
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.catalog_rewe.api import BASE_URL
+from custom_components.catalog_rewe.const import DOMAIN
+from custom_components.catalog_rewe.diagnostics import async_get_config_entry_diagnostics
+
+from .conftest import EBON, make_cert, make_pdf
+
+# Home Assistant vergibt Kennungen in diesem Format für hochgeladene Dateien
+CERT, KEY, OTHER_KEY, OLD_CERT = (str(UUID(int=n)) for n in range(1, 5))
+
+MARKET = {
+    "wwIdent": "0001",
+    "name": "REWE Markt",
+    "street": "Beispielweg 1",
+    "zipCode": "00000",
+    "city": "Musterstadt",
+    "openingInfo": [{"days": "Mo - Sa", "hours": "07:00 - 21:00"}],
+}
+
+
+def mock_api(aioclient_mock, raw, status=200):
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE_URL}/stationary-offers/0001", json={"data": {"offers": raw}}, status=status)
+    aioclient_mock.get(f"{BASE_URL}/stationary-markets/0001", json={"data": {"market": MARKET}}, status=status)
+    aioclient_mock.get(
+        f"{BASE_URL}/stationary-markets", json={"data": {"marketSearch": {"markets": [MARKET]}}}, status=status
+    )
+    aioclient_mock.get(
+        f"{BASE_URL}/products/recalls",
+        json={
+            "data": {
+                "productRecalls": {
+                    "products": [
+                        {"subjectProduct": "Musterkeks", "subjectReason": "Test", "url": "https://example.org"}
+                    ]
+                }
+            }
+        },
+        status=status,
+    )
+
+
+async def setup_entry(hass, kind="market", **options):
+    data = {"type": kind} | ({"market_id": "0001"} if kind == "market" else {})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="REWE Markt Beispielweg 1" if kind == "market" else "REWE Bonus",
+        unique_id="0001" if kind == "market" else "bonus",
+        data=data,
+        options=options,
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def state(hass, unique_id, domain="sensor"):
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, unique_id)
+    assert entity_id, unique_id
+    return hass.states.get(entity_id)
+
+
+@pytest.fixture
+async def march(hass, freezer):
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-03-12 11:00:00+00:00")
+    return freezer
+
+
+@pytest.fixture
+def uploads(tmp_path):
+    """Hochgeladene Dateien: Kennung → Inhalt."""
+    files: dict[str, bytes] = {}
+
+    @contextmanager
+    def fake(_hass, file_id):
+        path = tmp_path / file_id
+        path.write_bytes(files[file_id])
+        yield path
+
+    with patch("custom_components.catalog_rewe.config_flow.process_uploaded_file", fake):
+        yield files
+
+
+async def test_market_flow(hass, config_dir, aioclient_mock, raw_offers, uploads):
+    mock_api(aioclient_mock, raw_offers)
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "market"})
+    assert result["step_id"] == "certificate"
+
+    cert, key = make_cert()
+    uploads |= {CERT: cert, KEY: key, OTHER_KEY: make_cert()[1], OLD_CERT: make_cert(-1)[0]}
+    result = await flow.async_configure(result["flow_id"], {"certificate": CERT, "key": OTHER_KEY})
+    assert result["errors"] == {"base": "invalid_certificate"}
+    result = await flow.async_configure(result["flow_id"], {"certificate": OLD_CERT, "key": KEY})
+    assert result["errors"] == {"base": "invalid_certificate"}
+    assert not list((config_dir / ".storage" / DOMAIN).iterdir())
+    result = await flow.async_configure(result["flow_id"], {"certificate": CERT, "key": KEY})
+    assert result["step_id"] == "search"
+    assert (config_dir / ".storage" / DOMAIN / "client.key").stat().st_mode & 0o077 == 0
+
+    mock_api(aioclient_mock, raw_offers, status=403)
+    result = await flow.async_configure(result["flow_id"], {"query": "00000"})
+    assert result["errors"] == {"base": "access_denied"}
+    mock_api(aioclient_mock, raw_offers)
+    result = await flow.async_configure(result["flow_id"], {"query": "00000"})
+    assert result["step_id"] == "select"
+    result = await flow.async_configure(result["flow_id"], {"market_id": "0001"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "REWE Markt Beispielweg 1"
+    await hass.async_block_till_done()
+
+
+async def test_market_entities(hass, march, stored_cert, aioclient_mock, raw_offers):
+    mock_api(aioclient_mock, raw_offers)
+    entry = await setup_entry(hass, watch=["Butter", "Äpfel"])
+    assert entry.state is ConfigEntryState.LOADED
+    offers = state(hass, "0001_offers")
+    assert offers.state == "3" and offers.attributes["discounts"][0]["product"] == "Musterhof Tee"
+    assert "rewe" in offers.entity_id  # daran erkennt SmartDiscounts den Markt
+    assert state(hass, "0001_bonus_offers").state == "1"
+    assert state(hass, "0001_offers_preview").state == "1"
+    assert "preview" in state(hass, "0001_offers_preview").entity_id
+    assert state(hass, "0001_watch_butter").state == "1.49"
+    apples = state(hass, "0001_watch_apfel")
+    assert apples.state == "unknown" and apples.attributes["on_offer_next_week"]
+    assert state(hass, "0001_open", "binary_sensor").state == "on"
+    assert state(hass, "0001_recalls").attributes["recalls"][0]["product"] == "Musterkeks"
+    assert len(state(hass, "0001_leaflet", "image").attributes["pages"]) == 3
+
+    diagnostics = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
+    assert "Beispielweg" not in diagnostics and "0001" not in diagnostics
+
+    hass.config_entries.async_update_entry(entry, options={"watch": ["Butter"]})
+    await hass.config_entries.async_reload(entry.entry_id)
+    assert er.async_get(hass).async_get_entity_id("sensor", DOMAIN, "0001_watch_apfel") is None
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert not (stored_cert / "client.key").exists()
+
+
+async def test_denied_keeps_cache_and_backs_off(hass, march, stored_cert, aioclient_mock, raw_offers):
+    mock_api(aioclient_mock, raw_offers)
+    entry = await setup_entry(hass)
+    coordinator = entry.runtime_data
+
+    mock_api(aioclient_mock, raw_offers, status=403)
+    march.tick(timedelta(hours=2))
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "0001_offers").state == "3"  # gespeicherter Prospekt gilt noch
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "access_denied_0001")
+    assert aioclient_mock.call_count == 1
+
+    march.tick(timedelta(hours=5))
+    await coordinator.async_refresh()
+    assert aioclient_mock.call_count == 1  # innerhalb der Pause keine weitere Anfrage
+
+    march.move_to("2026-03-23 11:00:00+00:00")
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "0001_offers").state == "unavailable"  # auch die nächste Woche ist vorbei
+
+    mock_api(aioclient_mock, raw_offers)
+    march.tick(timedelta(hours=49))
+    await coordinator.async_refresh()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "access_denied_0001") is None
+
+
+async def test_missing_certificate_starts_reauth(hass, config_dir, aioclient_mock, raw_offers, uploads):
+    mock_api(aioclient_mock, raw_offers)
+    entry = await setup_entry(hass)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    (flow,) = hass.config_entries.flow.async_progress()
+    uploads[CERT], uploads[KEY] = make_cert()
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"certificate": CERT, "key": KEY})
+    assert result["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_bonus_folder(hass, march, config_dir):
+    folder = config_dir / "catalog_rewe" / "ebons"
+    folder.mkdir(parents=True)
+    (folder / "bon.pdf").write_bytes(make_pdf(EBON))
+    (folder / "kaputt.pdf").write_bytes(b"nichts")
+    entry = await setup_entry(hass, "bonus")
+    assert state(hass, "bonus_balance").state == "7.55"
+    assert state(hass, "bonus_last_receipt").attributes["bonus_earned"] == 0.65
+    month = state(hass, "bonus_earned_month")
+    assert month.state == "0.65" and month.attributes["coupons_used"] == 2
+
+    (folder / "bon.pdf").unlink()  # ausgewertete Einkäufe bleiben erhalten
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "bonus_balance").state == "7.55"
+
+
+async def test_folder_option_stays_inside_config(hass, config_dir):
+    entry = await setup_entry(hass, "bonus")
+    for bad in ("/etc", "../x", ".storage"):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"folder": bad})
+        assert result["errors"] == {"folder": "invalid_folder"}, bad
+        hass.config_entries.options.async_abort(result["flow_id"])
+
+
+async def test_card_api(
+    hass, march, stored_cert, aioclient_mock, raw_offers, hass_client, hass_ws_client, hass_admin_user
+):
+    mock_api(aioclient_mock, raw_offers)
+    await setup_entry(hass)
+    await setup_entry(hass, "bonus")
+    client = await hass_client()
+    url = "/api/catalog_rewe/ebon"
+    assert (await client.post(url, data=b"nichts")).status == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert (await client.post(url, data=b"x" * (5 * 1024 * 1024 + 1))).status == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+    for _ in range(2):  # doppelt hochgeladen zählt einmal
+        assert (await client.post(url, data=make_pdf(EBON))).status == HTTPStatus.OK
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json_auto_id({"type": "catalog_rewe/catalog"})
+    result = (await ws.receive_json())["result"]
+    assert len(result["markets"][0]["weeks"][0]["offers"]) == 3
+    assert result["bonus"]["balance"] == 7.55 and len(result["bonus"]["receipts"]) == 1
+
+    hass_admin_user.groups = []  # ohne Admin-Rechte keine Einkäufe
+    await ws.send_json_auto_id({"type": "catalog_rewe/catalog"})
+    assert (await ws.receive_json())["result"]["bonus"] is None
+    assert (await client.post(url, data=make_pdf(EBON))).status == HTTPStatus.FORBIDDEN
+
+    assert any("catalog-rewe-card.js" in url for url in hass.data["frontend_extra_module_url"].urls)
+    assert (await client.get("/catalog_rewe_static/catalog-rewe-card.js")).status == HTTPStatus.OK
+
+
+def test_translations_match():
+    base = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
+
+    def keys(value, prefix=""):
+        return (
+            {prefix} if not isinstance(value, dict) else {k for n, v in value.items() for k in keys(v, f"{prefix}.{n}")}
+        )
+
+    de, en = (keys(json.loads((base / f"{lang}.json").read_text("utf-8"))) for lang in ("de", "en"))
+    assert de == en

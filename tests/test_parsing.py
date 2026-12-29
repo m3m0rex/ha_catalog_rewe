@@ -1,0 +1,115 @@
+"""Angebote, Öffnungszeiten und eBons."""
+
+from datetime import date, datetime
+
+import pytest
+
+from custom_components.catalog_rewe.ebon import EbonError, parse, pdf_text
+from custom_components.catalog_rewe.offers import is_open, matches, parse_price, parse_week, week_for_day
+
+from .conftest import EBON, make_pdf, offer, week
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [("0,77 €", 0.77), ("1.234,56 €", 1234.56), ("1234,50 €", 1234.5), ("Knaller", None), (None, None)],
+)
+def test_price(text, value):
+    assert parse_price(text) == value
+
+
+def test_week(raw_offers):
+    result = parse_week(raw_offers["current"])
+    assert [o["product"] for o in result["offers"]] == ["Musterhof Tee", "Bio Butter", "Butter"]
+    tea = result["offers"][0]  # steht auch unter „Bonus-Aktionen“, zählt aber nur einmal
+    assert (tea["loyalty_bonus_value"], tea["loyalty_bonus_type"], tea["category"]) == (20, "cent", "Obst & Gemüse")
+    assert tea["price"] == 1.69 and tea["brand"] == "Musterhof" and tea["valid_until"] == "2026-03-14"
+    assert "regular_price" not in tea  # „Aktion“ ist kein Preis
+    assert len(result["pages"]) == 3 and result["pages"][0]["thumbnail"] == "https://img.example.org/1.jpg"
+
+
+def test_week_tolerates_gaps():
+    assert parse_week(None)["offers"] == []
+    odd = week(
+        "2026-03-09",
+        "2026-03-14",
+        [
+            {"title": None},
+            {"title": "", "subtitle": "Nur Untertitel"},
+            offer("X", "", cellType="HERO"),
+            offer("Y", "1,00 €", images=["http://unsicher.example.org/a.png"], detail=None, rawValues=None),
+        ],
+    )
+    offers = parse_week(odd)["offers"]
+    assert [o["product"] for o in offers] == ["Nur Untertitel", "Y"]
+    assert offers[1]["picture_link"] is None
+
+
+def test_week_rolls_over(raw_offers):
+    data = {k: parse_week(raw_offers[k]) for k in ("current", "next")}
+    assert week_for_day(data, date(2026, 3, 15))[0]["valid_from"] == "2026-03-09"
+    current, following = week_for_day(data, date(2026, 3, 16))
+    assert current["valid_from"] == "2026-03-16" and following["offers"] == []
+
+
+def test_matches():
+    item = {"product": "Bio Butter", "brand": "Musterhof", "base_price": "je 250-g"}
+    assert matches(item, "butter musterhof") and not matches(item, "butter vegan") and not matches(item, " ")
+
+
+INFO = [
+    {"days": "Mo - Fr", "hours": "07:00 - 00:00"},
+    {"days": "Sa", "hours": "07:00 - 21:00"},
+    {"days": "03.04.", "hours": "geschlossen"},
+]
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 3, 12, 7, 0), True),
+        (datetime(2026, 3, 12, 6, 59), False),
+        (datetime(2026, 3, 12, 23, 59), True),
+        (datetime(2026, 3, 13, 0, 0), False),
+        (datetime(2026, 3, 14, 21, 0), False),
+        (datetime(2026, 3, 15, 12, 0), False),  # Sonntag
+        (datetime(2026, 4, 3, 12, 0), False),  # Feiertag am Freitag
+    ],
+)
+def test_open(now, expected):
+    assert is_open(INFO, now) is expected
+
+
+def test_open_unknown():
+    assert is_open([], datetime(2026, 3, 12)) is None
+
+
+@pytest.mark.parametrize("through_pdf", [False, True])
+def test_ebon(through_pdf):
+    result = parse(pdf_text(make_pdf(EBON)) if through_pdf else EBON)
+    assert result["id"] == "0001-202603121823-4711"
+    assert (result["total"], result["bonus_earned"], result["bonus_actions"], result["balance"]) == (
+        3.0,
+        0.65,
+        0.4,
+        7.55,
+    )
+    assert result["coupons"] == [
+        {"title": "5% auf Obst", "value": 0.05},
+        {"title": "0,20EUR auf Haferdrink", "value": 0.2},
+    ]
+    assert [i["name"] for i in result["items"]] == ["HAFERDRINK 1,5%", "PFAND 0,25 EURO", "BANANE LOSE", "RABATT 10%"]
+
+
+def test_ebon_without_bonus():
+    result = parse(EBON[: EBON.index("****")])
+    assert result["bonus_earned"] == 0 and result["balance"] is None and result["coupons"] == []
+
+
+def test_not_an_ebon():
+    with pytest.raises(EbonError):
+        parse("Irgendein Text")
+    with pytest.raises(EbonError):
+        pdf_text(b"kein PDF")
+    with pytest.raises(EbonError):
+        pdf_text(b"%PDF-1.7 kaputt")

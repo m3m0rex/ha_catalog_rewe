@@ -1,0 +1,264 @@
+"""Einrichtung über die Oberfläche."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from homeassistant.components.file_upload import process_uploaded_file
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    FileSelector,
+    FileSelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
+)
+import voluptuous as vol
+
+from . import certs
+from .api import ReweAccessDenied, ReweCertificateError, ReweClient, ReweError
+from .const import (
+    CONF_CERTIFICATE,
+    CONF_FOLDER,
+    CONF_INTERVAL,
+    CONF_KEY,
+    CONF_MARKET_ID,
+    CONF_QUERY,
+    CONF_TYPE,
+    CONF_WATCH,
+    DEFAULT_FOLDER,
+    DEFAULT_INTERVAL,
+    DOMAIN,
+    MAX_INTERVAL,
+    MIN_INTERVAL,
+    TYPE_BONUS,
+    TYPE_MARKET,
+)
+
+MAX_PEM_BYTES = 64 * 1024
+CERT_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_CERTIFICATE): FileSelector(FileSelectorConfig(accept=".pem,.crt,.cer")),
+        vol.Required(CONF_KEY): FileSelector(FileSelectorConfig(accept=".key,.pem")),
+    }
+)
+
+
+def _import_certificate(hass: HomeAssistant, cert_id: str, key_id: str) -> None:
+    contents = []
+    for file_id in (cert_id, key_id):
+        with process_uploaded_file(hass, file_id) as path:
+            if path.stat().st_size > MAX_PEM_BYTES:
+                raise ReweCertificateError("Datei zu groß")
+            contents.append(path.read_bytes())
+    certs.check_and_store(hass, *contents)
+
+
+class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Markt oder Bonus hinzufügen."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Ablauf beginnen."""
+        self._markets: dict[str, str] = {}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> CatalogOptionsFlow:
+        """Optionen."""
+        return CatalogOptionsFlow()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Was soll eingerichtet werden?"""
+        return self.async_show_menu(step_id="user", menu_options=[TYPE_MARKET, TYPE_BONUS])
+
+    async def async_step_bonus(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """REWE Bonus aus eBons – ohne Konto und ohne Zertifikat."""
+        await self.async_set_unique_id(TYPE_BONUS)
+        self._abort_if_unique_id_configured()
+        if user_input is None:
+            return self.async_show_form(step_id="bonus", description_placeholders={"folder": DEFAULT_FOLDER})
+        return self.async_create_entry(title="REWE Bonus", data={CONF_TYPE: TYPE_BONUS})
+
+    async def async_step_market(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Zertifikat nur abfragen, wenn noch kein gültiges da ist."""
+        try:
+            await self.hass.async_add_executor_job(certs.load_stored, self.hass)
+        except ReweCertificateError:
+            return await self.async_step_certificate()
+        return await self.async_step_search()
+
+    async def _async_certificate_errors(self, user_input: dict[str, Any]) -> dict[str, str]:
+        try:
+            await self.hass.async_add_executor_job(
+                _import_certificate, self.hass, user_input[CONF_CERTIFICATE], user_input[CONF_KEY]
+            )
+        except (ReweCertificateError, ValueError):
+            return {"base": "invalid_certificate"}
+        return {}
+
+    async def async_step_certificate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Zertifikat und Schlüssel hochladen."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_certificate_errors(user_input)
+            if not errors:
+                return await self.async_step_search()
+        return self.async_show_form(step_id="certificate", data_schema=CERT_SCHEMA, errors=errors)
+
+    async def async_step_search(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Markt suchen."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                context = await self.hass.async_add_executor_job(certs.load_stored, self.hass)
+                client = ReweClient(async_get_clientsession(self.hass), context)
+                markets = await client.search_markets(user_input[CONF_QUERY].strip())
+            except ReweCertificateError:
+                errors["base"] = "invalid_certificate"
+            except ReweAccessDenied:
+                errors["base"] = "access_denied"
+            except ReweError:
+                errors["base"] = "cannot_connect"
+            else:
+                self._markets = {
+                    str(m["wwIdent"]): " · ".join(
+                        part
+                        for part in (
+                            m.get("name") or "REWE",
+                            m.get("street"),
+                            f"{m.get('zipCode') or ''} {m.get('city') or ''}".strip(),
+                        )
+                        if part
+                    )
+                    for m in markets[:50]
+                }
+                if self._markets:
+                    return await self.async_step_select()
+                errors["base"] = "no_markets"
+        return self.async_show_form(
+            step_id="search",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required(CONF_QUERY): vol.All(TextSelector(), vol.Length(min=2, max=80))}),
+                user_input,
+            ),
+            errors=errors,
+        )
+
+    async def async_step_select(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Markt auswählen."""
+        if user_input is not None:
+            market_id = user_input[CONF_MARKET_ID]
+            await self.async_set_unique_id(market_id)
+            self._abort_if_unique_id_configured()
+            name, *rest = self._markets[market_id].split(" · ")
+            return self.async_create_entry(
+                title=f"{name} {rest[0]}" if rest else name,
+                data={CONF_TYPE: TYPE_MARKET, CONF_MARKET_ID: market_id},
+            )
+        options = [SelectOptionDict(value=k, label=v) for k, v in self._markets.items()]
+        return self.async_show_form(
+            step_id="select",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_MARKET_ID): SelectSelector(SelectSelectorConfig(options=options))}
+            ),
+        )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Zertifikat ist abgelaufen oder fehlt."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Neues Zertifikat hochladen."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_certificate_errors(user_input)
+            if not errors:
+                return self.async_update_reload_and_abort(self._get_reauth_entry())
+        return self.async_show_form(step_id="reauth_confirm", data_schema=CERT_SCHEMA, errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Zertifikat von Hand tauschen."""
+        entry = self._get_reconfigure_entry()
+        if entry.data[CONF_TYPE] == TYPE_BONUS:
+            return self.async_abort(reason="nothing_to_reconfigure")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_certificate_errors(user_input)
+            if not errors:
+                return self.async_update_reload_and_abort(entry)
+        return self.async_show_form(step_id="reconfigure", data_schema=CERT_SCHEMA, errors=errors)
+
+
+class CatalogOptionsFlow(OptionsFlowWithReload):
+    """Optionen je Eintrag."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Je nach Art des Eintrags."""
+        if self.config_entry.data[CONF_TYPE] == TYPE_BONUS:
+            return await self.async_step_bonus()
+        return await self.async_step_market()
+
+    async def async_step_market(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Abstand der Abfragen und Merkliste."""
+        if user_input is not None:
+            terms = {t.strip().casefold(): t.strip() for t in user_input.get(CONF_WATCH, []) if t.strip()}
+            return self.async_create_entry(
+                data={CONF_INTERVAL: int(user_input[CONF_INTERVAL]), CONF_WATCH: list(terms.values())}
+            )
+        options = self.config_entry.options
+        return self.async_show_form(
+            step_id="market",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_INTERVAL, default=options.get(CONF_INTERVAL, DEFAULT_INTERVAL)): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_INTERVAL,
+                            max=MAX_INTERVAL,
+                            step=1,
+                            unit_of_measurement="h",
+                            mode=NumberSelectorMode.SLIDER,
+                        )
+                    ),
+                    vol.Optional(CONF_WATCH, default=options.get(CONF_WATCH, [])): TextSelector(
+                        TextSelectorConfig(multiple=True)
+                    ),
+                }
+            ),
+        )
+
+    async def async_step_bonus(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ordner für eBons."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            folder = user_input[CONF_FOLDER].strip()
+            path = Path(folder)
+            if folder and not path.is_absolute() and ".." not in path.parts and not folder.startswith("."):
+                return self.async_create_entry(data={CONF_FOLDER: path.as_posix()})
+            errors[CONF_FOLDER] = "invalid_folder"
+        return self.async_show_form(
+            step_id="bonus",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_FOLDER, default=self.config_entry.options.get(CONF_FOLDER, DEFAULT_FOLDER)
+                    ): TextSelector()
+                }
+            ),
+            errors=errors,
+        )
