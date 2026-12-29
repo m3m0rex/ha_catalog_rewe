@@ -31,8 +31,6 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 Bei „sofort“ gelten die bundesweiten Angebote, einzelne Filialen können abweichen. Geplant ist ALDI Nord. Netto
 Marken-Discount lehnt Anfragen von Home Assistant ab und ist deshalb nicht dabei.
 
-Wünsche und Reihenfolge gern über die [Issues](https://github.com/m3m0rex/ha_smartoffers/issues).
-
 ## So funktioniert's
 
 Pro Markt entstehen Sensoren mit den Angeboten dieser und der nächsten Woche, dazu je nach Markt der Prospekt, die Öffnungszeiten und die Vorteilspreise. Ein Konto brauchst du nirgends, nur REWE verlangt ein Zugangszertifikat.
