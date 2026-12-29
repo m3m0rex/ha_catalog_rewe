@@ -8,7 +8,9 @@ Supermarkt-Prospekte, Angebote und Treue-Vorteile in Home Assistant – mit eige
 > Die Schnittstellen sind nicht öffentlich dokumentiert und können sich jederzeit ändern. Ob die Nutzung mit den
 > Bedingungen des jeweiligen Händlers vereinbar ist, musst du selbst prüfen.
 
-![Mehrere Märkte in einer Karte](docs/images/multi-market.png)
+![Angebote-Ansicht der Karte in Home Assistant](docs/images/multi-market.png)
+
+<sub>Screenshots aus Home Assistant. Märkte, Produkte und Bilder sind Beispieldaten.</sub>
 
 ## Unterstützte Märkte
 
@@ -84,6 +86,14 @@ erkennt auch [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card)
 Die Karte kommt mit der Integration und wird automatisch geladen: Dashboard bearbeiten → **Karte hinzufügen** →
 **Supermarkt-Prospekt**. Oben wählst du den Markt, darunter blätterst du den Prospekt (Wischen, Pfeiltasten, Knöpfe,
 Vorschaubilder) oder durchsuchst die Angebote.
+
+Drei Bereiche in einer Karte:
+
+| Prospekt | Bonus |
+| --- | --- |
+| ![Prospekt blättern](docs/images/card-leaflet.png) | ![Bonus: Guthaben und Einkäufe](docs/images/card-bonus.png) |
+
+<sub>Beispieldaten – echte Ansichten aus Home Assistant.</sub>
 
 ```yaml
 type: custom:smart-offers-card

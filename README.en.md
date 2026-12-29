@@ -8,9 +8,9 @@ Leaflet, offers and REWE Bonus in Home Assistant, with its own Lovelace card to 
 > The API is not publicly documented and may change at any time. You have to check yourself whether using it complies
 > with REWE's terms.
 
-![Paging through the leaflet](docs/images/card-leaflet.png)
+![Offers view of the card in Home Assistant](docs/images/multi-market.png)
 
-All images show made-up data.
+All screenshots are from Home Assistant; stores, products and images are sample data.
 
 ## What works – and what does not
 
@@ -65,7 +65,15 @@ Fields per offer in `discounts`: `product`, `price`, `base_price`, `category`, `
 
 ## Card
 
-The card is loaded automatically: edit dashboard → **Add card** → **Leaflet (REWE)**.
+The card is loaded automatically: edit dashboard → **Add card** → **Supermarket leaflet**.
+
+Three sections in one card:
+
+| Leaflet | Bonus |
+| --- | --- |
+| ![Paging through the leaflet](docs/images/card-leaflet.png) | ![Bonus: balance and purchases](docs/images/card-bonus.png) |
+
+<sub>Sample data – real views from Home Assistant.</sub>
 
 | Option | Default | Meaning |
 | --- | --- | --- |
