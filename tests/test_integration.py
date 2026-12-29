@@ -424,6 +424,44 @@ async def test_lidl(hass, march, aioclient_mock):
     assert state(hass, "lidl_offers_preview").state == "1"  # nächste Woche
 
 
+def penny_button(category, week, label):
+    return (
+        f'<button\nclass="tile-button"\ndata-category-id="{category}"\ndata-week="{week}"\n>\n<img src="x">'
+        f'<span class="tile-button__label">{label}</span>\n</button>'
+    )
+
+
+async def test_penny(hass, march, aioclient_mock):
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        "https://www.penny.de/angebote",
+        text=penny_button("ab-montag--obst", "current", "Obst &amp; Gemüse")
+        + penny_button("ab-samstag--framstag", "current", "Framstag")
+        + penny_button("ab-montag--leer", "current", "Leer")
+        + penny_button("ab-montag--obst", "next", "Obst"),
+    )
+    base = "https://www.penny.de/.rest/offers/by-category"
+    mango = {"uuid": "1", "title": "Mango*", "price": "0.89", "benefitPrice": "0.79²"}
+    aioclient_mock.get(f"{base}/2026-11/obst", json={"offerTiles": [mango, {"uuid": "2", "price": None}]})
+    aioclient_mock.get(
+        f"{base}/2026-11/framstag", json={"offerTiles": [mango, {"uuid": "3", "title": "Pizza", "price": "1.99"}]}
+    )
+    aioclient_mock.get(f"{base}/2026-11/leer", status=404)
+    aioclient_mock.get(f"{base}/2026-12/obst", json={"offerTiles": [{"uuid": "4", "title": "Kiwi", "price": "0.25"}]})
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "penny"})
+    assert result["type"] == "create_entry" and result["title"] == "PENNY"
+    await hass.async_block_till_done()
+
+    offers = state(hass, "penny_offers").attributes["discounts"]
+    assert [o["product"] for o in offers] == ["Mango", "Pizza"]  # doppelte Mango nur einmal
+    assert offers[0]["category"] == "Obst & Gemüse" and offers[0]["valid_from"] == "2026-03-09"
+    assert offers[1]["valid_from"] == "2026-03-14"  # gilt erst ab Samstag
+    assert state(hass, "penny_bonus_offers").state == "1"
+    assert state(hass, "penny_offers_preview").state == "1"
+
+
 def test_translations_match():
     base = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 

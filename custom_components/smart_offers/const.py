@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 DOMAIN = "smart_offers"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 CONF_PROVIDER = "provider"
 CONF_TYPE = "type"
@@ -16,7 +16,8 @@ TYPE_BONUS = "bonus"
 PROVIDER_REWE = "rewe"
 PROVIDER_ALDI_SUED = "aldi_sued"
 PROVIDER_LIDL = "lidl"
-MARKET_PROVIDERS = (PROVIDER_REWE, PROVIDER_ALDI_SUED, PROVIDER_LIDL)
+PROVIDER_PENNY = "penny"
+MARKET_PROVIDERS = (PROVIDER_REWE, PROVIDER_ALDI_SUED, PROVIDER_LIDL, PROVIDER_PENNY)
 
 # ALDI SÜD: Standard-Markt (servicePoint der Angebote-Seite); je Markt kaum unterschiedlich
 DEFAULT_ALDI_SERVICE_POINT = "B384"

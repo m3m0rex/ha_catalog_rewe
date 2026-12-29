@@ -235,3 +235,62 @@ def test_lidl_offer():
     assert offer["picture_link"] == "https://www.lidl.de/assets/x.png"
     assert offer["valid_from"] == "2026-03-09" and offer["valid_until"] == "2026-03-14"
     assert lidl_offer({"title": "X", "price": None}, "a", "b") is None
+
+
+PENNY_TILE = {
+    "title": "Käse Mini*",
+    "quantity": "je 200 g",
+    "price": "3.33",
+    "listPrice": "4.79",
+    "benefitPrice": "2.99²",
+    "basePrice": "(1 kg = 16.65)",
+    "imageRendition": {"tileMd": "https://cdn.penny.de/a.png"},
+}
+
+
+@pytest.mark.parametrize(
+    ("raw", "value"),
+    [("0.89", (0.89, False)), ("2.99²", (2.99, True)), ("25% Rabatt", (None, False)), (None, (None, False))],
+)
+def test_penny_price(raw, value):
+    from custom_components.smart_offers.providers.penny import penny_price
+
+    assert penny_price(raw) == value
+
+
+def test_penny_offer():
+    from custom_components.smart_offers.providers.penny import penny_offer
+
+    offer = penny_offer(PENNY_TILE, "2026-03-09", "2026-03-14", "Kühlregal")
+    assert offer == {
+        "product": "Käse Mini",
+        "price": 3.33,
+        "base_price": "je 200 g (1 kg = 16.65)",
+        "category": "Kühlregal",
+        "picture_link": "https://cdn.penny.de/a.png",
+        "valid_from": "2026-03-09",
+        "valid_until": "2026-03-14",
+        "old_price": 4.79,
+        "loyalty_price": 2.99,
+        "loyalty_bonus_value": 34,
+        "loyalty_bonus_type": "cent",
+    }
+
+
+def test_penny_app_only():
+    """Steht der App-Preis im Preisfeld, bleibt der Regalpreis der Preis."""
+    from custom_components.smart_offers.providers.penny import penny_offer
+
+    tile = {"title": "Joghurt", "quantity": "je 250 g", "price": "0.45²", "basePrice": "0.59 (1 kg = 2.36)"}
+    offer = penny_offer({**tile, "crossOutPrice": "0.59"}, "a", "b", "c")
+    assert (offer["price"], offer["loyalty_price"]) == (0.59, 0.45)
+    assert offer["base_price"] == "je 250 g (1 kg = 2.36)"
+    alone = penny_offer(tile, "a", "b", "c")
+    assert alone["price"] == 0.45 and "nur mit PENNY App" in alone["base_price"]
+
+
+def test_penny_skips_tiles_without_price():
+    from custom_components.smart_offers.providers.penny import penny_offer
+
+    assert penny_offer({"title": "Pflege", "price": "20% Rabatt"}, "a", "b", "c") is None
+    assert penny_offer({"uuid": "werbung"}, "a", "b", "c") is None

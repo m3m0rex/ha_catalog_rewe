@@ -1,6 +1,11 @@
 # Changelog
 
-## [0.2.0] – in Arbeit
+## [0.3.0] – in Arbeit
+
+- Neuer Anbieter **PENNY** (Wochenangebote samt PENNY-App-Preis, ohne Konto); Kategorien und Starttag kommen von der Angebotsseite
+- Karte: App-Preise erscheinen als „2,99 € mit App“ statt als Bonus
+
+## [0.2.0]
 
 - Umbau auf eine Provider-Architektur (ein Baustein je Supermarkt)
 - Neuer Anbieter **Lidl** (Wochenangebote über den Schwarz-Prospektdienst, ohne Konto); live geprüft
