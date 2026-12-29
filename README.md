@@ -242,6 +242,8 @@ add_to: todo.einkaufsliste
 
 Merkliste über alle Märkte, günstigste Angebote zuerst:
 
+![Merkliste über alle Märkte](docs/images/card-list.png)
+
 ```yaml
 type: custom:smart-offers-card
 title: Butter und Kaffee

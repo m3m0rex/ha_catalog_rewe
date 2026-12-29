@@ -241,6 +241,8 @@ add_to: todo.shopping_list
 
 Watch list across all stores, cheapest offers first:
 
+![Watch list across all stores](docs/images/card-list.png)
+
 ```yaml
 type: custom:smart-offers-card
 title: Butter and coffee
