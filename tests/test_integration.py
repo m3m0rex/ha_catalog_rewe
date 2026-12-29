@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from datetime import timedelta
+import html
 from http import HTTPStatus
 import json
 from pathlib import Path
@@ -500,6 +501,43 @@ async def test_kaufland(hass, march, aioclient_mock):
     assert state(hass, f"{prefix}_open", "binary_sensor").attributes["opening_hours"] == {"Mo": "07:00 - 22:00"}
     page_calls = [c for c in aioclient_mock.mock_calls if c[1].path.endswith("uebersicht.html")]
     assert page_calls[0][3]["Cookie"] == "x-aem-variant=DE2713"
+
+
+async def test_edeka(hass, march, aioclient_mock):
+    def attr(value):
+        return html.escape(json.dumps(value))
+
+    def store(number, name, page):
+        event = attr(["select_market", {"market_name": name}])
+        return (
+            f'<li id="results-{number}"><x data-tracking-event="{event}"></x><address>Weg 1, 12345 Ort</address>'
+            f'<ul><li>x</li></ul><a href="/maerkte/{number}/{page}">x</a></li>'
+        )
+
+    offer = attr(["show_promotion", {"promotion_item_name": "Tee"}])
+    base = "https://www.edeka.de/maerkte"
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        f"{base}/suche/?suchbegriff=Ort", text=store("1", "Ohne", "prospekte") + store("072", "E center", "angebote")
+    )
+    aioclient_mock.get(
+        f"{base}/072/angebote/",
+        text=f'<article data-tracking-event="{offer}">Festpreis von 1.99€</article>'
+        "Gültig vom 09.03.2026 bis zum 14.03.2026",
+    )
+    aioclient_mock.get(f"{base}/072/", status=500)  # ohne Öffnungszeiten geht es trotzdem
+
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": "user"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "edeka"})
+    result = await flow.async_configure(result["flow_id"], {"query": "Ort"})
+    options = result["data_schema"].schema["market_id"].config["options"]
+    assert [o["value"] for o in options] == ["072"]  # Markt ohne Online-Angebote fehlt
+    result = await flow.async_configure(result["flow_id"], {"market_id": "072"})
+    assert result["type"] == "create_entry" and result["title"] == "E center Weg 1"
+    await hass.async_block_till_done()
+    assert state(hass, "edeka_072_offers").attributes["discounts"][0]["price"] == 1.99
+    assert state(hass, "edeka_072_open", "binary_sensor").state == "unknown"
 
 
 def test_translations_match():

@@ -9,6 +9,7 @@
           "lidl": "Lidl: weekly offers",
           "penny": "PENNY: weekly offers incl. app price",
           "kaufland": "Kaufland: offers of your store incl. Card price",
+          "edeka": "EDEKA: offers of your store incl. app price",
           "bonus": "REWE Bonus: balance and coupons from eBons"
         }
       },
@@ -66,6 +67,19 @@
         }
       },
       "kaufland_select": {
+        "title": "Choose a store",
+        "data": {
+          "market_id": "Store"
+        }
+      },
+      "edeka": {
+        "title": "Find an EDEKA store",
+        "description": "Only stores that publish their offers online are listed. Searching by town works best; a postcode has to match the store exactly.",
+        "data": {
+          "query": "Town, street or postcode"
+        }
+      },
+      "edeka_select": {
         "title": "Choose a store",
         "data": {
           "market_id": "Store"

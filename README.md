@@ -23,7 +23,8 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 | ALDI Nord | 🔜 geplant | – | – |
 | **PENNY** | ✅ verfügbar | Angebotsseite penny.de, ohne Marktauswahl | PENNY-App-Preis |
 | **Lidl** | ✅ verfügbar | Prospekt-API (leaflets.schwarz) | Lidl Plus (geplant) |
-| EDEKA / Netto MD | 🔜 geplant | je Markt | – |
+| **EDEKA** | ✅ verfügbar | Angebotsseite deines Markts, mit Öffnungszeiten | EDEKA-App-Preis |
+| Netto MD | 🔜 geplant | je Markt | – |
 | **Kaufland** | ✅ verfügbar | Angebotsseite deiner Filiale, mit Öffnungszeiten | Kaufland-Card-Preis |
 | Norma | 🔜 geplant | Konto | – |
 

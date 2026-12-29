@@ -9,6 +9,7 @@
           "lidl": "Lidl: Wochenangebote",
           "penny": "PENNY: Wochenangebote inkl. App-Preis",
           "kaufland": "Kaufland: Angebote deiner Filiale inkl. Card-Preis",
+          "edeka": "EDEKA: Angebote deines Markts inkl. App-Preis",
           "bonus": "REWE Bonus: Guthaben und Coupons aus eBons"
         }
       },
@@ -69,6 +70,19 @@
         "title": "Filiale auswählen",
         "data": {
           "market_id": "Filiale"
+        }
+      },
+      "edeka": {
+        "title": "EDEKA-Markt suchen",
+        "description": "Gefunden werden nur Märkte, die ihre Angebote online stellen. Am besten nach dem Ort suchen; eine Postleitzahl muss genau die des Markts sein.",
+        "data": {
+          "query": "Ort, Straße oder Postleitzahl"
+        }
+      },
+      "edeka_select": {
+        "title": "Markt auswählen",
+        "data": {
+          "market_id": "Markt"
         }
       }
     },

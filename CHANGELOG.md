@@ -4,6 +4,7 @@
 
 - Neuer Anbieter **PENNY** (Wochenangebote samt PENNY-App-Preis, ohne Konto); Kategorien und Starttag kommen von der Angebotsseite
 - Neuer Anbieter **Kaufland** (Angebote dieser und der nächsten Woche je Filiale, Kaufland-Card-Preise, Öffnungszeiten); Filialsuche nach PLZ, Ort oder Straße
+- Neuer Anbieter **EDEKA** (Angebote der laufenden Woche je Markt, App-Preise, Öffnungszeiten)
 - Karte: App- und Kartenpreise erscheinen als „2,99 € mit App“ bzw. „mit Card“ statt als Bonus
 
 ## [0.2.0]

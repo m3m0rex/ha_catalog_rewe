@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +50,7 @@ from .const import (
     MAX_INTERVAL,
     MIN_INTERVAL,
     PROVIDER_ALDI_SUED,
+    PROVIDER_EDEKA,
     PROVIDER_KAUFLAND,
     PROVIDER_LIDL,
     PROVIDER_PENNY,
@@ -57,7 +58,7 @@ from .const import (
     TYPE_BONUS,
     TYPE_MARKET,
 )
-from .providers import kaufland
+from .providers import edeka, kaufland
 
 MAX_PEM_BYTES = 64 * 1024
 CERT_SCHEMA = vol.Schema(
@@ -218,24 +219,35 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title="PENNY", data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_PENNY})
 
-    async def async_step_kaufland(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Kaufland: Filiale suchen."""
+    async def _async_kaufland_stores(self, query: str) -> dict[str, tuple[str, str]]:
+        stores = await kaufland.async_get_stores(kaufland.create_session(self.hass))
+        return {
+            s["n"]: (str(s.get("cn")), f"{s.get('sn')}, {s.get('pc')} {s.get('t')}")
+            for s in kaufland.find_stores(stores, query)
+        }
+
+    async def _async_edeka_stores(self, query: str) -> dict[str, tuple[str, str]]:
+        return await edeka.async_find_stores(async_get_clientsession(self.hass), query)
+
+    async def _async_store_search(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        find: Callable[[str], Awaitable[dict[str, tuple[str, str]]]],
+    ) -> ConfigFlowResult:
+        """Filiale suchen und zur Auswahl weitergehen."""
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                stores = await kaufland.async_get_stores(kaufland.create_session(self.hass))
+                self._stores = await find(user_input[CONF_QUERY].strip())
             except CatalogError:
                 errors["base"] = "cannot_connect"
             else:
-                self._markets = {
-                    s["n"]: f"{s.get('cn')} · {s.get('sn')} · {s.get('pc')} {s.get('t')}"
-                    for s in kaufland.find_stores(stores, user_input[CONF_QUERY])[:50]
-                }
-                if self._markets:
-                    return await self.async_step_kaufland_select()
+                if self._stores:
+                    return self._store_form(f"{step_id}_select")
                 errors["base"] = "no_markets"
         return self.async_show_form(
-            step_id="kaufland",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({vol.Required(CONF_QUERY): vol.All(TextSelector(), vol.Length(min=2, max=80))}),
                 user_input,
@@ -243,24 +255,44 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_kaufland_select(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Kaufland: Filiale auswählen."""
-        if user_input is not None:
-            market_id = user_input[CONF_MARKET_ID]
-            await self.async_set_unique_id(f"{PROVIDER_KAUFLAND}_{market_id}")
-            self._abort_if_unique_id_configured()
-            name, street, _ = self._markets[market_id].split(" · ", 2)
-            return self.async_create_entry(
-                title=f"{name} {street}",
-                data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_KAUFLAND, CONF_MARKET_ID: market_id},
-            )
-        options = [SelectOptionDict(value=k, label=v) for k, v in self._markets.items()]
+    def _store_form(self, step_id: str) -> ConfigFlowResult:
+        options = [
+            SelectOptionDict(value=k, label=f"{name} · {address}")
+            for k, (name, address) in list(self._stores.items())[:50]
+        ]
         return self.async_show_form(
-            step_id="kaufland_select",
+            step_id=step_id,
             data_schema=vol.Schema(
                 {vol.Required(CONF_MARKET_ID): SelectSelector(SelectSelectorConfig(options=options))}
             ),
         )
+
+    async def _async_create_store(self, provider: str, user_input: dict[str, Any]) -> ConfigFlowResult:
+        """Gewählte Filiale anlegen."""
+        market_id = user_input[CONF_MARKET_ID]
+        await self.async_set_unique_id(f"{provider}_{market_id}")
+        self._abort_if_unique_id_configured()
+        name, address = self._stores[market_id]
+        return self.async_create_entry(
+            title=f"{name} {address.split(',')[0]}",
+            data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: provider, CONF_MARKET_ID: market_id},
+        )
+
+    async def async_step_kaufland(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Kaufland: Filiale suchen."""
+        return await self._async_store_search("kaufland", user_input, self._async_kaufland_stores)
+
+    async def async_step_kaufland_select(self, user_input: dict[str, Any]) -> ConfigFlowResult:
+        """Kaufland: Filiale auswählen."""
+        return await self._async_create_store(PROVIDER_KAUFLAND, user_input)
+
+    async def async_step_edeka(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """EDEKA: Markt suchen."""
+        return await self._async_store_search("edeka", user_input, self._async_edeka_stores)
+
+    async def async_step_edeka_select(self, user_input: dict[str, Any]) -> ConfigFlowResult:
+        """EDEKA: Markt auswählen."""
+        return await self._async_create_store(PROVIDER_EDEKA, user_input)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Zertifikat ist abgelaufen oder fehlt."""

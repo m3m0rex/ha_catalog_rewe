@@ -1,6 +1,8 @@
 """Angebote, Öffnungszeiten und eBons."""
 
 from datetime import date, datetime
+import html
+import json
 
 import pytest
 
@@ -349,3 +351,55 @@ def test_kaufland_page_without_data():
 
     with pytest.raises(CatalogError):
         kaufland_categories("<html>Wartung</html>")
+
+
+def edeka_article(uid, event, prices, note="versch. Sorten, 400g"):
+    data = html.escape(json.dumps(["show_promotion", event]))
+    return (
+        f'<article class="x" data-tracking-event="{data}"><a href="#angebot-{uid}">A</a><span>{prices}</span>'
+        f'<p class="y">{note}</p><img src="https://cdn.example/{uid}.tif?a=1&amp;b=2"></article>'
+        f'<dialog id="dialog-angebot-{uid}" x="y"><span>Grundpreis ohne App: 1kg = € 8,98 </span></dialog>'
+    )
+
+
+def test_edeka_week():
+    from custom_components.smart_offers.api import CatalogError
+    from custom_components.smart_offers.providers.edeka import edeka_week
+
+    until = {"promotion_item_expiration_date": "2026-03-14T00:00:00Z"}
+    page = (
+        edeka_article(
+            "a1",
+            {"promotion_item_name": "Raclette", "promotion_item_brand": "Marke ", "promotion_item_category": "Käse"},
+            "App Preis von 3.29€</span> <span>Rabattierter Preis von 3.59€ (Insgesamt -40% Rabatt)",
+        )
+        + edeka_article("a2", {"promotion_item_name": "Tee", **until}, "Festpreis von 1.99€")
+        + edeka_article("a3", {"promotion_item_name": "Nur App"}, "App Preis von 0.99€")
+        + "<article>Rezept</article>"
+        + "<p>Gültig vom\n <time>09.03.2026</time> bis zum <time>14.03.2026</time></p>"
+    )
+    week = edeka_week(page)
+    assert (week["valid_from"], week["valid_until"]) == ("2026-03-09", "2026-03-14")
+    raclette, tee, app = week["offers"]
+    assert raclette["product"] == "Marke Raclette" and raclette["category"] == "Käse"
+    assert (raclette["price"], raclette["loyalty_price"], raclette["loyalty_bonus_value"]) == (3.59, 3.29, 30)
+    assert raclette["base_price"] == "versch. Sorten, 400g (1kg = € 8,98)"
+    assert raclette["picture_link"] == "https://cdn.example/a1.tif?a=1&b=2"
+    assert tee["price"] == 1.99 and "loyalty_price" not in tee and tee["category"] == "Sonstiges"
+    assert app["price"] == 0.99 and "nur mit EDEKA App" in app["base_price"]
+    with pytest.raises(CatalogError):
+        edeka_week("<html>Wartung</html>")
+
+
+def test_edeka_hours():
+    from custom_components.smart_offers.providers.edeka import edeka_hours
+
+    data = {
+        "openingHoursSpecification": [{"dayOfWeek": "Friday", "opens": "07:00", "closes": "21:00"}],
+        "specialOpeningHoursSpecification": [{"validFrom": "2027-01-01", "validThrough": "2027-01-01"}],
+    }
+    hours = edeka_hours(f'<script type="application/ld+json">{json.dumps(data)}</script>')
+    assert is_open(hours, datetime(2026, 12, 18, 12, 0)) is True
+    assert is_open(hours, datetime(2027, 1, 1, 12, 0)) is False  # Neujahr ist ein Freitag
+    assert is_open(hours, datetime(2026, 12, 20, 12, 0)) is False
+    assert edeka_hours("") == []
