@@ -15,9 +15,9 @@ from homeassistant.helpers import issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.catalog_rewe.api import BASE_URL
-from custom_components.catalog_rewe.const import DOMAIN
-from custom_components.catalog_rewe.diagnostics import async_get_config_entry_diagnostics
+from custom_components.smart_offers.api import BASE_URL
+from custom_components.smart_offers.const import DOMAIN
+from custom_components.smart_offers.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import EBON, make_cert, make_pdf
 
@@ -95,7 +95,7 @@ def uploads(tmp_path):
         path.write_bytes(files[file_id])
         yield path
 
-    with patch("custom_components.catalog_rewe.config_flow.process_uploaded_file", fake):
+    with patch("custom_components.smart_offers.config_flow.process_uploaded_file", fake):
         yield files
 
 
@@ -104,7 +104,7 @@ async def test_market_flow(hass, config_dir, aioclient_mock, raw_offers, uploads
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.MENU
-    result = await flow.async_configure(result["flow_id"], {"next_step_id": "market"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "rewe"})
     assert result["step_id"] == "certificate"
 
     cert, key = make_cert()
@@ -199,7 +199,7 @@ async def test_missing_certificate_starts_reauth(hass, config_dir, aioclient_moc
 
 
 async def test_bonus_folder(hass, march, config_dir):
-    folder = config_dir / "catalog_rewe" / "ebons"
+    folder = config_dir / "smart_offers" / "ebons"
     folder.mkdir(parents=True)
     (folder / "bon.pdf").write_bytes(make_pdf(EBON))
     (folder / "kaputt.pdf").write_bytes(b"nichts")
@@ -231,25 +231,104 @@ async def test_card_api(
     await setup_entry(hass)
     await setup_entry(hass, "bonus")
     client = await hass_client()
-    url = "/api/catalog_rewe/ebon"
+    url = "/api/smart_offers/ebon"
     assert (await client.post(url, data=b"nichts")).status == HTTPStatus.UNPROCESSABLE_ENTITY
     assert (await client.post(url, data=b"x" * (5 * 1024 * 1024 + 1))).status == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
     for _ in range(2):  # doppelt hochgeladen zählt einmal
         assert (await client.post(url, data=make_pdf(EBON))).status == HTTPStatus.OK
 
     ws = await hass_ws_client(hass)
-    await ws.send_json_auto_id({"type": "catalog_rewe/catalog"})
+    await ws.send_json_auto_id({"type": "smart_offers/catalog"})
     result = (await ws.receive_json())["result"]
     assert len(result["markets"][0]["weeks"][0]["offers"]) == 3
     assert result["bonus"]["balance"] == 7.55 and len(result["bonus"]["receipts"]) == 1
 
     hass_admin_user.groups = []  # ohne Admin-Rechte keine Einkäufe
-    await ws.send_json_auto_id({"type": "catalog_rewe/catalog"})
+    await ws.send_json_auto_id({"type": "smart_offers/catalog"})
     assert (await ws.receive_json())["result"]["bonus"] is None
     assert (await client.post(url, data=make_pdf(EBON))).status == HTTPStatus.FORBIDDEN
 
-    assert any("catalog-rewe-card.js" in url for url in hass.data["frontend_extra_module_url"].urls)
-    assert (await client.get("/catalog_rewe_static/catalog-rewe-card.js")).status == HTTPStatus.OK
+    assert any("smart-offers-card.js" in url for url in hass.data["frontend_extra_module_url"].urls)
+    assert (await client.get("/smart_offers_static/smart-offers-card.js")).status == HTTPStatus.OK
+
+
+ALDI_BASE = "https://asl.api.aldi-sued.de/commerce"
+ALDI_TREE = {"data": {"categories": [{"categoryKey": "100", "name": "Wochenangebote"}]}}
+ALDI_PRODUCTS = {
+    "meta": {},
+    "data": [
+        {
+            "sku": "1",
+            "name": "Bio Butter",
+            "brandName": "ALDIamo",
+            "urlSlugText": "bio-butter",
+            "sellingSize": "250 g",
+            "price": {"amount": 149, "comparisonDisplay": "5,96 €/1 kg", "wasPriceDisplay": "1,99 €"},
+            "categories": [{"name": "Wochenangebote"}, {"name": "Kühlung"}],
+            "assets": [{"url": "https://dm.aldi.cx/is/image/scaleWidth/{width}/x/{slug}"}],
+        },
+        {
+            "sku": "2",
+            "name": "Bananen",
+            "brandName": None,
+            "urlSlugText": "bananen",
+            "sellingSize": None,
+            "price": {"amount": 139, "comparisonDisplay": "1,39 €/1 kg", "wasPriceDisplay": None},
+            "categories": [{"name": "Wochenangebote"}, {"name": "Obst & Gemüse"}],
+            "assets": [],
+        },
+    ],
+}
+
+
+def mock_aldi(aioclient_mock):
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{ALDI_BASE}/v2/product-category-tree", json=ALDI_TREE)
+    aioclient_mock.get(f"{ALDI_BASE}/v3/product-search", json=ALDI_PRODUCTS)
+
+
+async def test_aldi_sued(hass, march, aioclient_mock):
+    mock_aldi(aioclient_mock)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ALDI SÜD",
+        unique_id="aldi_sued",
+        data={"type": "market", "provider": "aldi_sued", "service_point": "B384"},
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+    offers = state(hass, "aldi_sued_offers")
+    assert offers.state == "2"
+    butter = offers.attributes["discounts"][0]
+    assert butter["product"] == "Bio Butter" and butter["price"] == 1.49 and butter["old_price"] == 1.99
+    assert butter["base_price"] == "5,96 €/1 kg" and butter["category"] == "Kühlung"
+    assert butter["picture_link"] == "https://dm.aldi.cx/is/image/scaleWidth/500/x/bio-butter"
+    assert offers.attributes["discounts"][1]["picture_link"] is None  # kein Bild
+    assert offers.attributes["valid_until"] == "2026-03-14"  # Mo–Sa der laufenden Woche
+
+    # ALDI hat kein Prospektbild, keine Öffnungszeiten, keine Rückrufe, keine Bonus-Angebote
+    registry = er.async_get(hass)
+    for domain, key in (
+        ("sensor", "aldi_sued_bonus_offers"),
+        ("sensor", "aldi_sued_recalls"),
+        ("binary_sensor", "aldi_sued_open"),
+        ("image", "aldi_sued_leaflet"),
+    ):
+        assert registry.async_get_entity_id(domain, DOMAIN, key) is None, key
+
+
+async def test_refresh_button(hass, march, stored_cert, aioclient_mock, raw_offers):
+    mock_api(aioclient_mock, raw_offers)
+    await setup_entry(hass)
+    button = er.async_get(hass).async_get_entity_id("button", DOMAIN, "0001_refresh")
+    assert button
+    before = aioclient_mock.call_count
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    await hass.async_block_till_done()
+    assert aioclient_mock.call_count > before  # hat einen neuen Abruf ausgelöst
 
 
 def test_translations_match():

@@ -28,7 +28,7 @@ async def async_register_api(hass: HomeAssistant) -> None:
     add_extra_js_url(hass, f"{STATIC_URL}/{CARD_FILE}?v={VERSION}")
 
 
-@websocket_api.websocket_command({vol.Required("type"): "catalog_rewe/catalog"})
+@websocket_api.websocket_command({vol.Required("type"): "smart_offers/catalog"})
 @callback
 def ws_catalog(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Alle Märkte; einzelne Einkäufe nur für Administratoren."""
@@ -58,8 +58,8 @@ def ws_catalog(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
 class EbonUploadView(HomeAssistantView):
     """Nimmt einen eBon als PDF entgegen (nur Administratoren)."""
 
-    url = "/api/catalog_rewe/ebon"
-    name = "api:catalog_rewe:ebon"
+    url = "/api/smart_offers/ebon"
+    name = "api:smart_offers:ebon"
 
     async def post(self, request: web.Request) -> web.Response:
         """PDF auswerten."""

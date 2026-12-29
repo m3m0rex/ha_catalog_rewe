@@ -11,3 +11,6 @@ __pycache__/
 *.pfx
 *.apk
 *.pdf
+
+# Review-Mockups nur lokal
+docs/mockups/

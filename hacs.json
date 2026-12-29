@@ -1,5 +1,5 @@
 {
-  "name": "Catalog for REWE",
+  "name": "SmartOffers",
   "country": ["DE"],
   "homeassistant": "2026.10.0",
   "render_readme": true

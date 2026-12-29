@@ -28,13 +28,18 @@ async def async_setup_entry(
     if isinstance(coordinator, BonusCoordinator):
         async_add_entities([BalanceSensor(coordinator), MonthSensor(coordinator), ReceiptSensor(coordinator)])
         return
+    provider = coordinator.provider
     entities: list[SensorEntity] = [
         OffersSensor(coordinator, "offers", week=0, bonus=False),
         OffersSensor(coordinator, "offers_preview", week=1, bonus=False),
-        OffersSensor(coordinator, "bonus_offers", week=0, bonus=True),
-        OffersSensor(coordinator, "bonus_offers_preview", week=1, bonus=True),
-        RecallsSensor(coordinator),
     ]
+    if provider.has_loyalty:
+        entities += [
+            OffersSensor(coordinator, "bonus_offers", week=0, bonus=True),
+            OffersSensor(coordinator, "bonus_offers_preview", week=1, bonus=True),
+        ]
+    if provider.has_recalls:
+        entities.append(RecallsSensor(coordinator))
     watch = [WatchSensor(coordinator, term) for term in entry.options.get(CONF_WATCH, [])]
     # Sensoren zu gelöschten Suchbegriffen aufräumen
     registry, keep = er.async_get(hass), {w.unique_id for w in watch}

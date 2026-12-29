@@ -4,7 +4,8 @@
       "user": {
         "title": "What do you want to set up?",
         "menu_options": {
-          "market": "Store: leaflet and offers",
+          "rewe": "REWE: leaflet, offers and bonus",
+          "aldi_sued": "ALDI SÜD: weekly offers",
           "bonus": "REWE Bonus: balance and coupons from eBons"
         }
       },
@@ -46,6 +47,13 @@
         "data": {
           "certificate": "Certificate (PEM)",
           "key": "Private key (PEM, no password)"
+        }
+      },
+      "aldi_sued": {
+        "title": "ALDI SÜD",
+        "description": "Fetches the weekly offers from the public ALDI SÜD site. No certificate or account needed. You can usually leave the store id as it is.",
+        "data": {
+          "service_point": "Store id (servicePoint)"
         }
       }
     },
@@ -139,6 +147,11 @@
       },
       "last_receipt": {
         "name": "Last purchase"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh now"
       }
     }
   }

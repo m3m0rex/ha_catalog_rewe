@@ -35,5 +35,5 @@ jobs:
       # Home Assistant legt die passenden Versionen seiner Bibliotheken selbst fest
       - run: pip install -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent)')/package_constraints.txt" habluetooth home-assistant-frontend
       - run: ruff check . && ruff format --check .
-      - run: node --check custom_components/catalog_rewe/frontend/catalog-rewe-card.js
+      - run: node --check custom_components/smart_offers/frontend/smart-offers-card.js
       - run: pytest -q

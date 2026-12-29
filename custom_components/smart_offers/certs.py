@@ -1,4 +1,4 @@
-"""Ablage des Client-Zertifikats: nur lokal unter .storage/catalog_rewe/, nie im Repository und nie in Diagnosen."""
+"""Ablage des Client-Zertifikats: nur lokal unter .storage/smart_offers/, nie im Repository und nie in Diagnosen."""
 
 from __future__ import annotations
 

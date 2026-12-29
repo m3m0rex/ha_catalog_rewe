@@ -19,9 +19,12 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: CatalogConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Bilder anlegen."""
-    assert isinstance(entry.runtime_data, MarketCoordinator)
+    coordinator = entry.runtime_data
+    assert isinstance(coordinator, MarketCoordinator)
+    if not coordinator.provider.has_leaflet:
+        return
     async_add_entities(
-        [CoverImage(hass, entry.runtime_data, "leaflet", 0), CoverImage(hass, entry.runtime_data, "leaflet_preview", 1)]
+        [CoverImage(hass, coordinator, "leaflet", 0), CoverImage(hass, coordinator, "leaflet_preview", 1)]
     )
 
 

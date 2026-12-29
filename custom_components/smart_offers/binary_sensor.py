@@ -22,8 +22,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: CatalogConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Sensor anlegen."""
-    assert isinstance(entry.runtime_data, MarketCoordinator)
-    async_add_entities([OpenSensor(entry.runtime_data)])
+    coordinator = entry.runtime_data
+    assert isinstance(coordinator, MarketCoordinator)
+    if coordinator.provider.has_hours:
+        async_add_entities([OpenSensor(coordinator)])
 
 
 class OpenSensor(CatalogEntity[MarketCoordinator], BinarySensorEntity):

@@ -1,0 +1,54 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "open": {
+        "default": "mdi:store-off",
+        "state": {
+          "on": "mdi:store"
+        }
+      }
+    },
+    "image": {
+      "leaflet": {
+        "default": "mdi:book-open-page-variant"
+      },
+      "leaflet_preview": {
+        "default": "mdi:book-clock"
+      }
+    },
+    "sensor": {
+      "balance": {
+        "default": "mdi:piggy-bank"
+      },
+      "bonus_offers": {
+        "default": "mdi:gift"
+      },
+      "bonus_offers_preview": {
+        "default": "mdi:gift-outline"
+      },
+      "earned_month": {
+        "default": "mdi:cash-plus"
+      },
+      "last_receipt": {
+        "default": "mdi:receipt-text"
+      },
+      "offers": {
+        "default": "mdi:tag-multiple"
+      },
+      "offers_preview": {
+        "default": "mdi:calendar-arrow-right"
+      },
+      "recalls": {
+        "default": "mdi:alert-octagon"
+      },
+      "watch": {
+        "default": "mdi:tag-search"
+      }
+    },
+    "button": {
+      "refresh": {
+        "default": "mdi:refresh"
+      }
+    }
+  }
+}

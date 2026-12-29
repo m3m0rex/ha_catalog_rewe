@@ -1,6 +1,6 @@
 [Deutsch](README.md) · **English**
 
-# Catalog for REWE
+# SmartOffers
 
 Leaflet, offers and REWE Bonus in Home Assistant, with its own Lovelace card to page through.
 
@@ -26,9 +26,9 @@ asks for your password. The balance is therefore as of your last eBon.
 
 ## Installation
 
-1. HACS → ⋮ → **Custom repositories** → `https://github.com/m3m0rex/ha_catalog_rewe`, type **Integration**
-2. Download **Catalog for REWE** and restart Home Assistant
-3. **Settings → Devices & services → Add integration → Catalog for REWE**
+1. HACS → ⋮ → **Custom repositories** → `https://github.com/m3m0rex/ha_smartoffers`, type **Integration**
+2. Download **SmartOffers** and restart Home Assistant
+3. **Settings → Devices & services → Add integration → SmartOffers**
 
 Requires Home Assistant 2026.10 or newer.
 
@@ -41,7 +41,7 @@ yourself**: a certificate and its private key as PEM files without a password. T
 town or street. The options hold the update interval (6 to 24 hours, default 12) and the watch list, which creates one
 sensor per term with the lowest price.
 
-**REWE Bonus:** Put your eBons (PDF) into `config/catalog_rewe/ebons` or upload them in the card (administrators only).
+**REWE Bonus:** Put your eBons (PDF) into `config/smart_offers/ebons` or upload them in the card (administrators only).
 The folder is checked every 30 minutes and can be changed in the options.
 
 ## Entities
@@ -75,7 +75,7 @@ The card is loaded automatically: edit dashboard → **Add card** → **Leaflet 
 | `week` | `current` | Week shown first: `current` or `next` |
 
 ```yaml
-type: custom:catalog-rewe-card
+type: custom:smart-offers-card
 ```
 
 ## Privacy
@@ -84,7 +84,7 @@ type: custom:catalog-rewe-card
 - eBons are only read locally. PDFs uploaded in the card are not kept, only the extracted result.
 - The card shows individual purchases to administrators only. **All users of your Home Assistant can see the bonus
   sensors**, though.
-- Certificate and results are stored in `config/.storage/catalog_rewe/` and deleted on removal. They are part of Home
+- Certificate and results are stored in `config/.storage/smart_offers/` and deleted on removal. They are part of Home
   Assistant backups.
 
 ## When REWE rejects requests

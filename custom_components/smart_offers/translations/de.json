@@ -4,7 +4,8 @@
       "user": {
         "title": "Was möchtest du einrichten?",
         "menu_options": {
-          "market": "Markt: Prospekt und Angebote",
+          "rewe": "REWE: Prospekt, Angebote und Bonus",
+          "aldi_sued": "ALDI SÜD: Wochenangebote",
           "bonus": "REWE Bonus: Guthaben und Coupons aus eBons"
         }
       },
@@ -46,6 +47,13 @@
         "data": {
           "certificate": "Zertifikat (PEM)",
           "key": "Privater Schlüssel (PEM, ohne Passwort)"
+        }
+      },
+      "aldi_sued": {
+        "title": "ALDI SÜD",
+        "description": "Holt die Wochenangebote von der öffentlichen ALDI-SÜD-Seite. Kein Zertifikat und kein Konto nötig. Die Markt-Kennung kannst du in der Regel so lassen.",
+        "data": {
+          "service_point": "Markt-Kennung (servicePoint)"
         }
       }
     },
@@ -139,6 +147,11 @@
       },
       "last_receipt": {
         "name": "Letzter Einkauf"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Jetzt aktualisieren"
       }
     }
   }

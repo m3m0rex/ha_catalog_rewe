@@ -1,11 +1,11 @@
-/* Lovelace-Karte „custom:catalog-rewe-card“: Prospekt blättern, Angebote durchsuchen, Bonus und eBons. Ohne Abhängigkeiten, alles per textContent. */
+/* Lovelace-Karte „custom:smart-offers-card“: Prospekt blättern, Angebote durchsuchen, Bonus und eBons. Ohne Abhängigkeiten, alles per textContent. */
 const TEXTS = {
   de: {
     title: "Prospekt", leaflet: "Prospekt", offers: "Angebote", bonus: "Bonus", this_week: "Diese Woche", next_week: "Nächste Woche",
     search: "Angebote durchsuchen", all: "Alle Kategorien", only_bonus: "Nur mit Bonus", valid: "Gültig {from} – {until}", page: "Seite {n} von {total}",
     prev: "Zurückblättern", next: "Weiterblättern", no_pages: "Für diese Woche gibt es noch keinen Prospekt.", no_offers: "Keine passenden Angebote.",
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
-    setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „Catalog for REWE“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
+    setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „SmartOffers“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
     earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", cfg_title: "Überschrift", cfg_entry: "Markt (leer = Auswahl in der Karte)", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
     not_an_ebon: "kein lesbarer REWE-eBon", too_large: "zu groß", other: "Fehler beim Hochladen", market: "Markt",
@@ -15,7 +15,7 @@ const TEXTS = {
     search: "Search offers", all: "All categories", only_bonus: "Only with bonus", valid: "Valid {from} – {until}", page: "Page {n} of {total}",
     prev: "Previous page", next: "Next page", no_pages: "There is no leaflet for this week yet.", no_offers: "No matching offers.",
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
-    setup: "Settings → Devices & services → Add integration → “Catalog for REWE”", balance: "Balance", as_of: "As of the last eBon on {date}",
+    setup: "Settings → Devices & services → Add integration → “SmartOffers”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
     earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", cfg_title: "Title", cfg_entry: "Store (empty = choose in the card)", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
     not_an_ebon: "not a readable REWE eBon", too_large: "too large", other: "upload failed", market: "Store",
@@ -120,7 +120,7 @@ class CatalogReweCard extends HTMLElement {
     return {
       schema: [
         { name: "title", selector: { text: {} } },
-        { name: "entry", selector: { config_entry: { integration: "catalog_rewe" } } },
+        { name: "entry", selector: { config_entry: { integration: "smart_offers" } } },
         { name: "views", selector: select(VIEWS.map((v) => [v, t[v]]), true) },
         { name: "week", selector: select([["current", t.this_week], ["next", t.next_week]]) },
         { name: "add_to", selector: { entity: { domain: "todo" } } },
@@ -148,7 +148,7 @@ class CatalogReweCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     // Nur neu laden, wenn sich an den eigenen Entitäten etwas geändert hat
-    const own = Object.values(hass.entities || {}).filter((e) => e.platform === "catalog_rewe").map((e) => hass.states[e.entity_id]);
+    const own = Object.values(hass.entities || {}).filter((e) => e.platform === "smart_offers").map((e) => hass.states[e.entity_id]);
     if (this._own && own.length === this._own.length && own.every((s, i) => s === this._own[i])) return;
     this._own = own;
     this._load();
@@ -173,7 +173,7 @@ class CatalogReweCard extends HTMLElement {
 
   async _load() {
     try {
-      this._data = await this._hass.callWS({ type: "catalog_rewe/catalog" });
+      this._data = await this._hass.callWS({ type: "smart_offers/catalog" });
       this._error = false;
       if (this._s.market >= this._markets.length) this._s.market = 0;
     } catch (err) {
@@ -319,7 +319,7 @@ class CatalogReweCard extends HTMLElement {
     const errors = [];
     for (const file of files) {
       try {
-        const resp = await this._hass.fetchWithAuth("/api/catalog_rewe/ebon", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file });
+        const resp = await this._hass.fetchWithAuth("/api/smart_offers/ebon", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file });
         if (resp.ok) { done += 1; continue; }
         const { message } = await resp.json().catch(() => ({}));
         errors.push(`${file.name}: ${this._t(["not_an_ebon", "too_large"].includes(message) ? message : "other")}`);
@@ -333,11 +333,11 @@ class CatalogReweCard extends HTMLElement {
 }
 
 const CSS_escape = (value) => window.CSS.escape(value);
-if (!customElements.get("catalog-rewe-card")) {
-  customElements.define("catalog-rewe-card", CatalogReweCard);
+if (!customElements.get("smart-offers-card")) {
+  customElements.define("smart-offers-card", CatalogReweCard);
   const de = (navigator.language || "de").startsWith("de");
   (window.customCards = window.customCards || []).push({
-    type: "catalog-rewe-card", name: de ? "Prospekt (REWE)" : "Leaflet (REWE)", description: TEXTS[de ? "de" : "en"].desc, preview: true,
-    documentationURL: "https://github.com/m3m0rex/ha_catalog_rewe",
+    type: "smart-offers-card", name: de ? "Supermarkt-Prospekt" : "Supermarket leaflet", description: TEXTS[de ? "de" : "en"].desc, preview: true,
+    documentationURL: "https://github.com/m3m0rex/ha_smartoffers",
   });
 }

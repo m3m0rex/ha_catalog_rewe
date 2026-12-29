@@ -4,8 +4,8 @@ from datetime import date, datetime
 
 import pytest
 
-from custom_components.catalog_rewe.ebon import EbonError, parse, pdf_text
-from custom_components.catalog_rewe.offers import is_open, matches, parse_price, parse_week, week_for_day
+from custom_components.smart_offers.ebon import EbonError, parse, pdf_text
+from custom_components.smart_offers.offers import is_open, matches, parse_price, parse_week, week_for_day
 
 from .conftest import EBON, make_pdf, offer, week
 
@@ -118,3 +118,61 @@ def test_not_an_ebon():
         pdf_text(b"kein PDF")
     with pytest.raises(EbonError):
         pdf_text(b"%PDF-1.7 kaputt")
+
+
+ALDI_TREE = {
+    "data": {
+        "categories": [
+            {
+                "categoryKey": "100",
+                "name": "Wochenangebote",
+                "categories": [{"categoryKey": "101", "name": "Frischeprodukte im Angebot"}],
+            }
+        ]
+    }
+}
+ALDI_APPLE = {
+    "sku": "1",
+    "name": "Äpfel ALDIamo, lose",
+    "brandName": None,
+    "urlSlugText": "aepfel-lose",
+    "sellingSize": None,
+    "price": {"amount": 199, "comparisonDisplay": None, "wasPriceDisplay": None},
+    "categories": [{"name": "Wochenangebote"}, {"name": "Frischeprodukte im Angebot"}],
+    "assets": [{"url": "https://dm.aldi.cx/is/image/scaleWidth/{width}/abc/{slug}"}],
+}
+ALDI_KINDER = {
+    "sku": "2",
+    "name": "Bueno 6+2  172 g",
+    "brandName": "KINDER",
+    "urlSlugText": "kinder-bueno",
+    "sellingSize": "172 g",
+    "price": {"amount": 199, "comparisonDisplay": "11,57 €/1 kg", "wasPriceDisplay": "3,29 €"},
+    "categories": [{"name": "Süßigkeiten & salzige Snacks"}, {"name": "Schokolade"}],
+    "assets": [{"url": "https://dm.aldi.cx/is/image/scaleWidth/{width}/def/{slug}"}],
+}
+
+
+def test_aldi_category_key():
+    from custom_components.smart_offers.providers.aldi import offers_category_key
+
+    assert offers_category_key(ALDI_TREE) == "100"
+    assert offers_category_key({"data": {"categories": []}}) is None
+
+
+def test_aldi_offer():
+    from custom_components.smart_offers.providers.aldi import aldi_offer
+
+    apple = aldi_offer(ALDI_APPLE)
+    assert apple["product"] == "Äpfel ALDIamo, lose" and apple["price"] == 1.99
+    assert apple["picture_link"] == "https://dm.aldi.cx/is/image/scaleWidth/500/abc/aepfel-lose"
+    assert "old_price" not in apple and "brand" not in apple
+
+    kinder = aldi_offer(ALDI_KINDER)
+    assert kinder["product"] == "Bueno 6+2 172 g"  # Mehrfach-Leerzeichen zusammengefasst
+    assert kinder["price"] == 1.99 and kinder["old_price"] == 3.29
+    assert kinder["base_price"] == "11,57 €/1 kg" and kinder["brand"] == "KINDER"
+    assert kinder["category"] == "Schokolade"  # nicht die „…angebote“-Sammelgruppe
+
+    assert aldi_offer({"name": "", "price": {"amount": 100}}) is None
+    assert aldi_offer({"name": "X", "price": {}}) is None

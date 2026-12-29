@@ -1,18 +1,15 @@
-"""Prospekt, Angebote und Bonus von REWE in Home Assistant (inoffiziell)."""
+"""Supermarkt-Prospekte, Angebote und Treue-Vorteile in Home Assistant (inoffiziell)."""
 
 from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from . import certs
-from .api import ReweCertificateError, ReweClient
-from .const import CONF_MARKET_ID, CONF_TYPE, DOMAIN, ISSUE_DENIED, TYPE_BONUS, TYPE_MARKET
+from .const import CONF_PROVIDER, CONF_TYPE, DOMAIN, ISSUE_DENIED, PROVIDER_REWE, TYPE_BONUS, TYPE_MARKET
 from .coordinator import (
     BonusCoordinator,
     CatalogConfigEntry,
@@ -20,13 +17,14 @@ from .coordinator import (
     bonus_store,
     market_store,
 )
+from .providers import build_provider
 from .websocket import async_register_api
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS = {
-    TYPE_MARKET: [Platform.BINARY_SENSOR, Platform.IMAGE, Platform.SENSOR],
-    TYPE_BONUS: [Platform.SENSOR],
+    TYPE_MARKET: [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.IMAGE, Platform.SENSOR],
+    TYPE_BONUS: [Platform.BUTTON, Platform.SENSOR],
 }
 
 
@@ -40,11 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CatalogConfigEntry) -> b
     """Markt oder Bonus einrichten."""
     coordinator: MarketCoordinator | BonusCoordinator
     if entry.data[CONF_TYPE] == TYPE_MARKET:
-        try:
-            context = await hass.async_add_executor_job(certs.load_stored, hass)
-        except ReweCertificateError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
-        coordinator = MarketCoordinator(hass, entry, ReweClient(async_get_clientsession(hass), context))
+        coordinator = MarketCoordinator(hass, entry, build_provider(hass, entry))
     else:
         coordinator = BonusCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
@@ -58,17 +52,18 @@ async def async_unload_entry(hass: HomeAssistant, entry: CatalogConfigEntry) -> 
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS[entry.data[CONF_TYPE]])
 
 
+def _is_rewe_market(entry: CatalogConfigEntry) -> bool:
+    return entry.data[CONF_TYPE] == TYPE_MARKET and entry.data.get(CONF_PROVIDER, PROVIDER_REWE) == PROVIDER_REWE
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: CatalogConfigEntry) -> None:
-    """Gespeicherte Daten mitlöschen; das Zertifikat erst mit dem letzten Markt. eBon-PDFs bleiben liegen."""
+    """Gespeicherte Daten mitlöschen; das REWE-Zertifikat erst mit dem letzten REWE-Markt. eBon-PDFs bleiben liegen."""
     if entry.data[CONF_TYPE] == TYPE_BONUS:
         await bonus_store(hass, entry.entry_id).async_remove()
         return
     await market_store(hass, entry.entry_id).async_remove()
-    ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_DENIED}_{entry.data[CONF_MARKET_ID]}")
-    others = [
-        e
-        for e in hass.config_entries.async_entries(DOMAIN)
-        if e.entry_id != entry.entry_id and e.data[CONF_TYPE] == TYPE_MARKET
-    ]
-    if not others:
+    ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_DENIED}_{entry.unique_id}")
+    if _is_rewe_market(entry) and not any(
+        e.entry_id != entry.entry_id and _is_rewe_market(e) for e in hass.config_entries.async_entries(DOMAIN)
+    ):
         await hass.async_add_executor_job(certs.remove, hass)

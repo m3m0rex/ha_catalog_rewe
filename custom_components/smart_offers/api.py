@@ -19,20 +19,20 @@ from cryptography import x509
 from .const import VERSION
 
 BASE_URL = "https://mobile-clients-api.rewe.de/api"
-USER_AGENT = f"HomeAssistant-catalog_rewe/{VERSION} (+https://github.com/m3m0rex/ha_catalog_rewe)"
+USER_AGENT = f"HomeAssistant-smart_offers/{VERSION} (+https://github.com/m3m0rex/ha_smartoffers)"
 MARKET_ID_RE = re.compile(r"[0-9A-Za-z]{1,20}")
 
 
-class ReweError(Exception):
+class CatalogError(Exception):
     """Allgemeiner Fehler (Netz, unerwartete Antwort)."""
 
 
-class ReweCertificateError(ReweError):
-    """Zertifikat fehlt, passt nicht zum Schlüssel oder ist abgelaufen."""
+class CatalogAuthError(CatalogError):
+    """Anmeldung nötig: Zertifikat/Konto fehlt, passt nicht oder ist abgelaufen."""
 
 
-class ReweAccessDenied(ReweError):
-    """REWE lehnt die Anfrage ab (401/403) oder bremst (429)."""
+class CatalogAccessDenied(CatalogError):
+    """Der Händler lehnt die Anfrage ab (401/403) oder bremst (429)."""
 
 
 def load_ssl_context(cert: Path, key: Path) -> ssl.SSLContext:
@@ -40,12 +40,12 @@ def load_ssl_context(cert: Path, key: Path) -> ssl.SSLContext:
     try:
         for item in x509.load_pem_x509_certificates(cert.read_bytes())[:1]:
             if item.not_valid_after_utc < datetime.now(UTC):
-                raise ReweCertificateError("Zertifikat ist abgelaufen")
+                raise CatalogAuthError("Zertifikat ist abgelaufen")
         context = ssl.create_default_context()
         # Ein leeres Passwort verhindert, dass OpenSSL bei verschlüsselten Schlüsseln auf der Konsole nachfragt
         context.load_cert_chain(cert, key, password=lambda: "")
     except (OSError, ValueError) as err:  # ssl.SSLError ist ein OSError
-        raise ReweCertificateError("Zertifikat oder Schlüssel nicht lesbar") from err
+        raise CatalogAuthError("Zertifikat oder Schlüssel nicht lesbar") from err
     return context
 
 
@@ -68,27 +68,27 @@ class ReweClient:
                 allow_redirects=False,
             ) as resp:
                 if resp.status in (401, 403, 429):
-                    raise ReweAccessDenied(f"HTTP {resp.status}")
+                    raise CatalogAccessDenied(f"HTTP {resp.status}")
                 if resp.status != 200:
-                    raise ReweError(f"HTTP {resp.status}")
+                    raise CatalogError(f"HTTP {resp.status}")
                 body = await resp.text()
         except ClientSSLError as err:
-            raise ReweCertificateError("TLS-Verbindung abgelehnt") from err
+            raise CatalogAuthError("TLS-Verbindung abgelehnt") from err
         except (ClientError, TimeoutError, UnicodeDecodeError) as err:
-            raise ReweError(f"Keine Verbindung: {type(err).__name__}") from err
+            raise CatalogError(f"Keine Verbindung: {type(err).__name__}") from err
         try:
             data = json.loads(body)
         except ValueError as err:
-            raise ReweError("Antwort ist kein JSON") from err
+            raise CatalogError("Antwort ist kein JSON") from err
         inner = data.get("data") if isinstance(data, dict) else None
         if not isinstance(inner, dict):
-            raise ReweError("Unerwarteter Aufbau der Antwort")
+            raise CatalogError("Unerwarteter Aufbau der Antwort")
         return inner
 
     @staticmethod
     def _market_path(market_id: str) -> str:
         if not MARKET_ID_RE.fullmatch(market_id):
-            raise ReweError("Ungültige Marktnummer")
+            raise CatalogError("Ungültige Marktnummer")
         return market_id
 
     async def search_markets(self, query: str) -> list[dict[str, Any]]:
@@ -107,7 +107,7 @@ class ReweClient:
         data = await self._get(f"stationary-offers/{self._market_path(market_id)}")
         offers = data.get("offers")
         if not isinstance(offers, dict):
-            raise ReweError("Antwort enthält keine Angebote")
+            raise CatalogError("Antwort enthält keine Angebote")
         return offers
 
     async def recalls(self) -> list[dict[str, Any]]:

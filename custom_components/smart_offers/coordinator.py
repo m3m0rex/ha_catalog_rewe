@@ -16,13 +16,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from . import ebon
-from .api import ReweAccessDenied, ReweCertificateError, ReweClient, ReweError
+from .api import CatalogAccessDenied, CatalogAuthError, CatalogError
 from .const import (
     BACKOFF_MAX,
     BACKOFF_START,
     CONF_FOLDER,
     CONF_INTERVAL,
-    CONF_MARKET_ID,
     DEFAULT_FOLDER,
     DEFAULT_INTERVAL,
     DOMAIN,
@@ -30,7 +29,8 @@ from .const import (
     EBON_SCAN_INTERVAL,
     ISSUE_DENIED,
 )
-from .offers import parse_week, week_for_day
+from .offers import week_for_day
+from .providers import MarketProvider
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,9 +38,9 @@ type CatalogConfigEntry = ConfigEntry[MarketCoordinator | BonusCoordinator]
 
 
 class MarketCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Prospekt und Angebote eines Markts."""
+    """Prospekt und Angebote eines Markts, geliefert von einem Anbieter."""
 
-    def __init__(self, hass: HomeAssistant, entry: CatalogConfigEntry, client: ReweClient) -> None:
+    def __init__(self, hass: HomeAssistant, entry: CatalogConfigEntry, provider: MarketProvider) -> None:
         """Koordinator anlegen."""
         super().__init__(
             hass,
@@ -49,14 +49,18 @@ class MarketCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             name=entry.title,
             update_interval=timedelta(hours=entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL)),
         )
-        self.client = client
-        self.market_id: str = entry.data[CONF_MARKET_ID]
+        self.provider = provider
+        self._key = entry.unique_id or entry.entry_id
         self._store = market_store(hass, entry.entry_id)
         self._backoff = timedelta()
         self._blocked_until: datetime | None = None
         self._cached: dict[str, Any] | None = None
 
     async def _async_setup(self) -> None:
+        try:
+            await self.provider.async_setup()
+        except CatalogAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
         self._cached = await self._store.async_load()
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -67,42 +71,38 @@ class MarketCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if timedelta() <= now - fetched < timedelta(hours=1):
                 return cached
         if self._blocked_until and now < self._blocked_until:
-            return self._fallback(cached, "REWE lehnt Anfragen ab, nächster Versuch später")
+            return self._fallback(cached, "Anbieter lehnt Anfragen ab, nächster Versuch später")
         try:
-            raw = await self.client.offers(self.market_id)
-        except ReweCertificateError as err:
+            result = await self.provider.async_fetch()
+        except CatalogAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
-        except ReweAccessDenied as err:
+        except CatalogAccessDenied as err:
             self._backoff = min(self._backoff * 2 or BACKOFF_START, BACKOFF_MAX)
             self._blocked_until = now + self._backoff
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
-                f"{ISSUE_DENIED}_{self.market_id}",
+                f"{ISSUE_DENIED}_{self._key}",
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_DENIED,
                 translation_placeholders={"market": self.config_entry.title},
             )
-            return self._fallback(cached, f"REWE lehnt die Anfrage ab ({err})")
-        except ReweError as err:
+            return self._fallback(cached, f"Anbieter lehnt die Anfrage ab ({err})")
+        except CatalogError as err:
             return self._fallback(cached, str(err))
 
         self._backoff, self._blocked_until = timedelta(), None
-        ir.async_delete_issue(self.hass, DOMAIN, f"{ISSUE_DENIED}_{self.market_id}")
+        ir.async_delete_issue(self.hass, DOMAIN, f"{ISSUE_DENIED}_{self._key}")
+        prev = cached or {}
         data = {
             "fetched": now.isoformat(),
-            "current": parse_week(raw.get("current")),
-            "next": parse_week(raw.get("next")),
-            "market": (cached or {}).get("market") or {},
-            "recalls": (cached or {}).get("recalls") or [],
+            "current": result["current"],
+            "next": result["next"],
+            # Nebensachen: Fehlen sie, bleibt der letzte Stand
+            "market": result["market"] if result.get("market") is not None else prev.get("market") or {},
+            "recalls": result["recalls"] if result.get("recalls") is not None else prev.get("recalls") or [],
         }
-        # Nebensachen: Fehlen sie, bleiben die Angebote trotzdem aktuell
-        for key, call in (("market", self.client.market(self.market_id)), ("recalls", self.client.recalls())):
-            try:
-                data[key] = await call
-            except ReweError as err:
-                _LOGGER.debug("%s nicht abrufbar: %s", key, err)
         await self._store.async_save(data)
         return data
 

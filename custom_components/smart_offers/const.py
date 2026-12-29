@@ -4,14 +4,24 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-DOMAIN = "catalog_rewe"
-VERSION = "0.1.0"
+DOMAIN = "smart_offers"
+VERSION = "0.2.0"
 
+CONF_PROVIDER = "provider"
 CONF_TYPE = "type"
 TYPE_MARKET = "market"
 TYPE_BONUS = "bonus"
 
+# Markt-Anbieter
+PROVIDER_REWE = "rewe"
+PROVIDER_ALDI_SUED = "aldi_sued"
+MARKET_PROVIDERS = (PROVIDER_REWE, PROVIDER_ALDI_SUED)
+
+# ALDI SÜD: Standard-Markt (servicePoint der Angebote-Seite); je Markt kaum unterschiedlich
+DEFAULT_ALDI_SERVICE_POINT = "B384"
+
 CONF_MARKET_ID = "market_id"
+CONF_SERVICE_POINT = "service_point"
 CONF_CERTIFICATE = "certificate"
 CONF_KEY = "key"
 CONF_QUERY = "query"
@@ -22,7 +32,7 @@ CONF_FOLDER = "folder"
 DEFAULT_INTERVAL = 12
 MIN_INTERVAL = 6
 MAX_INTERVAL = 24
-DEFAULT_FOLDER = "catalog_rewe/ebons"
+DEFAULT_FOLDER = "smart_offers/ebons"
 
 # Nach einer Ablehnung (403/429) erst nach dieser Pause erneut fragen, danach jeweils doppelt so lange
 BACKOFF_START = timedelta(hours=6)
@@ -33,5 +43,5 @@ EBON_MAX_BYTES = 5 * 1024 * 1024
 
 ISSUE_DENIED = "access_denied"
 
-CARD_FILE = "catalog-rewe-card.js"
-STATIC_URL = "/catalog_rewe_static"
+CARD_FILE = "smart-offers-card.js"
+STATIC_URL = "/smart_offers_static"

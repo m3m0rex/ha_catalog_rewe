@@ -30,21 +30,26 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from . import certs
-from .api import ReweAccessDenied, ReweCertificateError, ReweClient, ReweError
+from .api import CatalogAccessDenied, CatalogAuthError, CatalogError, ReweClient
 from .const import (
     CONF_CERTIFICATE,
     CONF_FOLDER,
     CONF_INTERVAL,
     CONF_KEY,
     CONF_MARKET_ID,
+    CONF_PROVIDER,
     CONF_QUERY,
+    CONF_SERVICE_POINT,
     CONF_TYPE,
     CONF_WATCH,
+    DEFAULT_ALDI_SERVICE_POINT,
     DEFAULT_FOLDER,
     DEFAULT_INTERVAL,
     DOMAIN,
     MAX_INTERVAL,
     MIN_INTERVAL,
+    PROVIDER_ALDI_SUED,
+    PROVIDER_REWE,
     TYPE_BONUS,
     TYPE_MARKET,
 )
@@ -63,7 +68,7 @@ def _import_certificate(hass: HomeAssistant, cert_id: str, key_id: str) -> None:
     for file_id in (cert_id, key_id):
         with process_uploaded_file(hass, file_id) as path:
             if path.stat().st_size > MAX_PEM_BYTES:
-                raise ReweCertificateError("Datei zu groß")
+                raise CatalogAuthError("Datei zu groß")
             contents.append(path.read_bytes())
     certs.check_and_store(hass, *contents)
 
@@ -85,7 +90,7 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Was soll eingerichtet werden?"""
-        return self.async_show_menu(step_id="user", menu_options=[TYPE_MARKET, TYPE_BONUS])
+        return self.async_show_menu(step_id="user", menu_options=[PROVIDER_REWE, PROVIDER_ALDI_SUED, TYPE_BONUS])
 
     async def async_step_bonus(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """REWE Bonus aus eBons – ohne Konto und ohne Zertifikat."""
@@ -95,11 +100,11 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_show_form(step_id="bonus", description_placeholders={"folder": DEFAULT_FOLDER})
         return self.async_create_entry(title="REWE Bonus", data={CONF_TYPE: TYPE_BONUS})
 
-    async def async_step_market(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Zertifikat nur abfragen, wenn noch kein gültiges da ist."""
+    async def async_step_rewe(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """REWE-Markt: Zertifikat nur abfragen, wenn noch kein gültiges da ist."""
         try:
             await self.hass.async_add_executor_job(certs.load_stored, self.hass)
-        except ReweCertificateError:
+        except CatalogAuthError:
             return await self.async_step_certificate()
         return await self.async_step_search()
 
@@ -108,7 +113,7 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.hass.async_add_executor_job(
                 _import_certificate, self.hass, user_input[CONF_CERTIFICATE], user_input[CONF_KEY]
             )
-        except (ReweCertificateError, ValueError):
+        except (CatalogAuthError, ValueError):
             return {"base": "invalid_certificate"}
         return {}
 
@@ -129,11 +134,11 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
                 context = await self.hass.async_add_executor_job(certs.load_stored, self.hass)
                 client = ReweClient(async_get_clientsession(self.hass), context)
                 markets = await client.search_markets(user_input[CONF_QUERY].strip())
-            except ReweCertificateError:
+            except CatalogAuthError:
                 errors["base"] = "invalid_certificate"
-            except ReweAccessDenied:
+            except CatalogAccessDenied:
                 errors["base"] = "access_denied"
-            except ReweError:
+            except CatalogError:
                 errors["base"] = "cannot_connect"
             else:
                 self._markets = {
@@ -169,7 +174,7 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
             name, *rest = self._markets[market_id].split(" · ")
             return self.async_create_entry(
                 title=f"{name} {rest[0]}" if rest else name,
-                data={CONF_TYPE: TYPE_MARKET, CONF_MARKET_ID: market_id},
+                data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_REWE, CONF_MARKET_ID: market_id},
             )
         options = [SelectOptionDict(value=k, label=v) for k, v in self._markets.items()]
         return self.async_show_form(
@@ -177,6 +182,23 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {vol.Required(CONF_MARKET_ID): SelectSelector(SelectSelectorConfig(options=options))}
             ),
+        )
+
+    async def async_step_aldi_sued(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """ALDI SÜD: kein Zertifikat, kein Konto. Nur den Markt bestätigen."""
+        await self.async_set_unique_id(PROVIDER_ALDI_SUED)
+        self._abort_if_unique_id_configured()
+        if user_input is None:
+            return self.async_show_form(
+                step_id="aldi_sued",
+                data_schema=vol.Schema(
+                    {vol.Optional(CONF_SERVICE_POINT, default=DEFAULT_ALDI_SERVICE_POINT): TextSelector()}
+                ),
+            )
+        service_point = (user_input.get(CONF_SERVICE_POINT) or DEFAULT_ALDI_SERVICE_POINT).strip()
+        return self.async_create_entry(
+            title="ALDI SÜD",
+            data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_ALDI_SUED, CONF_SERVICE_POINT: service_point},
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
@@ -195,7 +217,7 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Zertifikat von Hand tauschen."""
         entry = self._get_reconfigure_entry()
-        if entry.data[CONF_TYPE] == TYPE_BONUS:
+        if entry.data[CONF_TYPE] != TYPE_MARKET or entry.data.get(CONF_PROVIDER, PROVIDER_REWE) != PROVIDER_REWE:
             return self.async_abort(reason="nothing_to_reconfigure")
         errors: dict[str, str] = {}
         if user_input is not None:

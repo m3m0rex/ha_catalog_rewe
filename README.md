@@ -1,62 +1,67 @@
 **Deutsch** · [English](README.en.md)
 
-# Catalog for REWE
+# SmartOffers
 
-Prospekt, Angebote und REWE Bonus in Home Assistant, mit eigener Lovelace-Karte zum Blättern.
+Supermarkt-Prospekte, Angebote und Treue-Vorteile in Home Assistant – mit eigener Lovelace-Karte zum Blättern. Ein Baustein je Supermarkt, alle über dieselbe Karte und dasselbe Datenformat.
 
-> **Inoffiziell.** Kein Produkt von REWE, weder unterstützt noch geprüft. „REWE“ ist eine Marke der jeweiligen Inhaber.
-> Die Schnittstelle ist nicht öffentlich dokumentiert und kann sich jederzeit ändern. Ob die Nutzung mit den
-> Bedingungen von REWE vereinbar ist, musst du selbst prüfen.
+> **Inoffiziell.** Kein Produkt der genannten Händler, weder unterstützt noch geprüft. Alle Marken gehören ihren Inhabern.
+> Die Schnittstellen sind nicht öffentlich dokumentiert und können sich jederzeit ändern. Ob die Nutzung mit den
+> Bedingungen des jeweiligen Händlers vereinbar ist, musst du selbst prüfen.
 
-![Prospekt blättern](docs/images/card-leaflet.png)
+![Mehrere Märkte in einer Karte](docs/images/multi-market.png)
 
-| Angebote | Bonus |
-| --- | --- |
-| ![Angebote](docs/images/card-offers.png) | ![Bonus](docs/images/card-bonus.png) |
+## Unterstützte Märkte
 
-Alle Bilder zeigen erfundene Daten.
+Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle liefern dasselbe Format, sodass Karte und [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) sie ohne Anpassung lesen.
 
-## Was geht – und was nicht
+| Markt | Status | Angebots-Quelle | Treue-Vorteile |
+| --- | --- | --- | --- |
+| **REWE** | ✅ verfügbar | eigene Schnittstelle (Client-Zertifikat) | REWE Bonus aus eBons |
+| **ALDI SÜD** | ✅ verfügbar | öffentliche JSON-API (asl.api.aldi-sued.de) | – |
+| ALDI Nord | 🔜 geplant | JSON im HTML | – |
+| PENNY | 🔜 geplant | HTML + JSON-API | Bon |
+| Lidl | 🔜 geplant | Prospekt-API | Lidl Plus (Konto) |
+| EDEKA / Netto MD | 🔜 geplant | je Markt | – |
+| Kaufland | 🔜 geplant | eigener Stack | Kaufland Card |
+| Norma | 🔜 geplant | Konto | – |
 
-| Funktion | Quelle | Voraussetzung |
-| --- | --- | --- |
-| Prospekt, Angebote, Bonus-Aktionen, Vorschau | REWE-Schnittstelle | Client-Zertifikat |
-| Öffnungszeiten, Produktrückrufe | REWE-Schnittstelle | Client-Zertifikat |
-| Bonus-Guthaben, gesammelter Bonus, genutzte Coupons | deine eBons (PDF) | keine |
-| Verfügbare Coupons anzeigen oder aktivieren | – | **nicht möglich** |
+Wünsche und Reihenfolge gern über die [Issues](https://github.com/m3m0rex/ha_smartoffers/issues).
 
-Verfügbare Coupons gibt REWE nur an die eigene App heraus. Diese Integration meldet sich nicht bei deinem REWE-Konto an
-und fragt nie nach deinem Passwort. Das Guthaben hat deshalb den Stand deines letzten eBons.
+## So funktioniert's
+
+Pro Markt entstehen Sensoren mit den Angeboten dieser und der nächsten Woche, ein Bild des Prospekts und – wo möglich – die Treue-Vorteile. Manche Märkte verlangen ein Zugangszertifikat oder ein Konto, andere nicht. Das steht je Markt bei der Einrichtung.
 
 ## Installation
 
-1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/m3m0rex/ha_catalog_rewe`, Typ **Integration**
-2. **Catalog for REWE** herunterladen und Home Assistant neu starten
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Catalog for REWE**
+1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/m3m0rex/ha_smartoffers`, Typ **Integration**
+2. **SmartOffers** herunterladen und Home Assistant neu starten
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → SmartOffers**
 
 Benötigt Home Assistant 2026.10 oder neuer.
 
-## Einrichten
+## Einrichten: REWE
 
-Beide Teile sind unabhängig voneinander.
+Prospekt und Bonus sind unabhängig voneinander – du kannst auch nur eins einrichten.
 
-### Markt
+### Prospekt und Angebote
 
-Die Schnittstelle antwortet nur, wenn die Anfrage ein Client-Zertifikat vorlegt. **Es ist hier nicht enthalten, du musst
-es selbst bereitstellen**: ein Zertifikat und der zugehörige private Schlüssel als PEM-Dateien, ohne Passwort. Danach
-suchst du den Markt nach Postleitzahl, Ort oder Straße.
+Die REWE-Schnittstelle antwortet nur, wenn die Anfrage ein Client-Zertifikat vorlegt. **Es ist hier nicht enthalten, du
+musst es selbst bereitstellen**: ein Zertifikat und der zugehörige private Schlüssel als PEM-Dateien, ohne Passwort.
+Danach suchst du den Markt nach Postleitzahl, Ort oder Straße.
 
-Unter **Konfigurieren** stellst du ein:
-
-- **Abstand der Abfragen:** 6 bis 24 Stunden, Standard 12
-- **Merkliste:** je Begriff ein Sensor mit dem günstigsten Preis
+Unter **Konfigurieren**: Abstand der Abfragen (6–24 Stunden, Standard 12) und eine Merkliste – je Begriff ein Sensor mit
+dem günstigsten Preis.
 
 ### REWE Bonus
 
-Lege deine eBons (PDF) in `config/catalog_rewe/ebons` oder lade sie in der Karte hoch (nur Administratoren). Der Ordner
-wird alle 30 Minuten geprüft und lässt sich in den Optionen ändern.
+Braucht kein Zertifikat und keine Anmeldung. Lege deine eBons (PDF) in `config/smart_offers/ebons` oder lade sie in der
+Karte hoch (nur Administratoren). Daraus liest die Integration Guthaben, gesammelten Bonus und genutzte Coupons. Der
+Ordner wird alle 30 Minuten geprüft.
 
-## Entitäten
+> Verfügbare Coupons sehen oder aktivieren ist nicht möglich – die gibt REWE nur an die eigene App heraus. Das Guthaben
+> hat den Stand deines letzten eBons.
+
+## Entitäten (je Markt)
 
 | Entität | Zustand | Wichtige Attribute |
 | --- | --- | --- |
@@ -71,48 +76,17 @@ wird alle 30 Minuten geprüft und lässt sich in den Optionen ändern.
 | Letzter Einkauf | Euro | `date`, `bonus_earned`, `bonus_actions`, `coupons` |
 
 Felder je Angebot in `discounts`: `product`, `price`, `base_price`, `category`, `picture_link`, `valid_from`,
-`valid_until`, dazu falls vorhanden `brand`, `old_price`, `loyalty_bonus_value` und `loyalty_bonus_type`.
-
-### Mit SmartDiscounts
-
-[SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) erkennt die Sensoren mit `auto` von selbst, eine
-Feld-Zuordnung (`map:`) ist nicht nötig:
-
-```yaml
-type: custom:smartdiscounts-card
-list: todo.einkauf
-sources:
-  - auto
-add_to: todo.angebote
-shop_view: smartlists
-all_view: list
-```
-
-Wer die Sensoren lieber einzeln angibt:
-
-```yaml
-sources:
-  - entity: sensor.MEIN_MARKT_angebote
-    store: REWE
-    map:
-      name: product
-      price: price
-      old_price: old_price
-      image: picture_link
-      until: valid_until
-preview_entities:
-  - sensor.MEIN_MARKT_angebote_vorschau
-```
-
-Den alten Preis gibt es nur, wenn REWE ihn nennt. Oft steht dort bloß „Aktion“.
+`valid_until`, dazu falls vorhanden `brand`, `old_price`, `loyalty_bonus_value` und `loyalty_bonus_type`. Diese Felder
+erkennt auch [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card).
 
 ## Karte
 
 Die Karte kommt mit der Integration und wird automatisch geladen: Dashboard bearbeiten → **Karte hinzufügen** →
-**Prospekt (REWE)**. Blättern per Wischen, Pfeiltasten, Knöpfen oder Vorschaubildern.
+**Supermarkt-Prospekt**. Oben wählst du den Markt, darunter blätterst du den Prospekt (Wischen, Pfeiltasten, Knöpfe,
+Vorschaubilder) oder durchsuchst die Angebote.
 
 ```yaml
-type: custom:catalog-rewe-card
+type: custom:smart-offers-card
 ```
 
 | Option | Standard | Bedeutung |
@@ -121,41 +95,38 @@ type: custom:catalog-rewe-card
 | `entry` | – | Nur dieser Markt (im Editor auswählbar); leer = Auswahl in der Karte |
 | `views` | alle | Bereiche: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | Woche beim Öffnen: `current` oder `next` |
+| `add_to` | – | To-do-Liste; dann erscheint je Angebot ein **＋**, Antippen setzt es auf die Liste |
 
-**Nur der Prospekt der nächsten Woche:**
+**Angebote direkt auf die Einkaufsliste:**
 
 ```yaml
-type: custom:catalog-rewe-card
-title: Nächste Woche
+type: custom:smart-offers-card
 views:
-  - leaflet
-week: next
+  - offers
+add_to: todo.einkauf
 ```
 
-**Benachrichtigen, wenn etwas von der Merkliste im Angebot ist:**
+## Mit SmartDiscounts
+
+[SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) erkennt die Sensoren mit `auto` von selbst – über
+alle Märkte hinweg, ohne Feld-Zuordnung:
 
 ```yaml
-triggers:
-  - trigger: state
-    entity_id: sensor.DEINE_MERKLISTE_BUTTER
-    attribute: on_offer
-    to: true
-actions:
-  - action: notify.notify
-    data:
-      message: "Butter ist im Angebot: {{ states(trigger.entity_id) }} €"
+type: custom:smartdiscounts-card
+list: todo.einkauf
+sources:
+  - auto
+add_to: todo.angebote
 ```
 
 ## Datenschutz
 
-- Anfragen gehen nur an REWE. Der Browser lädt Prospekt- und Produktbilder direkt von den REWE-Servern.
+- Anfragen gehen nur an den jeweiligen Händler. Der Browser lädt Prospekt- und Produktbilder direkt von dessen Servern.
 - eBons werden nur lokal gelesen. Über die Karte hochgeladene PDFs werden nicht aufbewahrt, nur das ausgewertete Ergebnis.
-- Einzelne Einkäufe zeigt die Karte nur Administratoren. **Die Bonus-Sensoren sehen dagegen alle Benutzer** deines
-  Home Assistant.
-- Zertifikat und Auswertungen liegen unter `config/.storage/catalog_rewe/` und werden beim Entfernen gelöscht.
-  Sie sind in Home-Assistant-Sicherungen enthalten.
+- Einzelne Einkäufe zeigt die Karte nur Administratoren. **Die Bonus-Sensoren sehen dagegen alle Benutzer.**
+- Zertifikate und Auswertungen liegen unter `config/.storage/smart_offers/` und werden beim Entfernen gelöscht.
 
-## Wenn REWE ablehnt
+## Wenn ein Händler ablehnt
 
 Bei einer Ablehnung (HTTP 401, 403 oder 429) erscheint ein Hinweis unter **Reparaturen**, und die Integration wartet
 mindestens 6 Stunden, danach jeweils doppelt so lange (höchstens 48). Der gespeicherte Prospekt bleibt sichtbar, solange

@@ -131,7 +131,7 @@ def config_dir(hass, tmp_path: Path):
 @pytest.fixture
 def stored_cert(config_dir):
     """Gültiges Zertifikat liegt schon bereit."""
-    folder = config_dir / ".storage" / "catalog_rewe"
+    folder = config_dir / ".storage" / "smart_offers"
     folder.mkdir(parents=True)
     cert, key = make_cert()
     (folder / "client.pem").write_bytes(cert)
