@@ -6,6 +6,7 @@
 - Neuer Anbieter **Kaufland** (Angebote dieser und der nächsten Woche je Filiale, Kaufland-Card-Preise, Öffnungszeiten); Filialsuche nach PLZ, Ort oder Straße
 - Neuer Anbieter **EDEKA** (Angebote der laufenden Woche je Markt, App-Preise, Öffnungszeiten)
 - Neue Anbieter **NORMA** (mit Vorschau auf nächste Woche) und **denns BioMarkt**, beide mit App-Preisen und ohne Konto
+- Neuer Anbieter **GLOBUS** (Prospekt zum Blättern, Angebote je Markthalle, mein-GLOBUS-Preise); die nächste Woche erscheint ab Donnerstag
 - Karte: App- und Kartenpreise erscheinen als „2,99 € mit App“ bzw. „mit Card“ statt als Bonus
 
 ## [0.2.0]

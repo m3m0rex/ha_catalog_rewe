@@ -582,6 +582,45 @@ async def test_dennree(hass, march, aioclient_mock):
     assert state(hass, "dennree_offers_preview").state == "1"
 
 
+async def test_globus(hass, march, aioclient_mock):
+    def leaflet(title, begin, end):
+        article = {"article_id": "1", "title": title, "price": "1,11 €", "begin": begin, "end": end}
+        full = article | {"menge": "je 1 kg", "dsp": "statt 1,89* € nur ", "mgprice": "0,99 €"}
+        pages = [
+            {"name": "OFB-Frische", "image": "https://g.example/1.jpg", "preview-image": "https://g.example/p.jpg"}
+        ]
+        pages[0]["articles"] = [full, full, {"article_id": "2", "title": "Ohne Preis", "price": ""}]
+        return {"pages": pages}
+
+    base = "https://www.globus.de"
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        f"{base}/bochum/aktuelles-prospekt.php",
+        text='<a data-available-in="kmd" tabindex="-1" href="/koeln-marsdorf/aktuelles-prospekt.php" class="x">',
+    )
+    now, later = leaflet("Klee", "2026-03-09", "2026-03-14"), leaflet("Bald", "2026-03-16", "2026-03-21")
+    aioclient_mock.get(f"{base}/faltblatt_online/aktuelle_woche/kmd/pageitems.json", json=now)
+    aioclient_mock.get(f"{base}/faltblatt_online/202612/kmd/pageitems.json", json=later)
+
+    march.move_to("2026-03-10 11:00:00+00:00")  # Dienstag: nächste Woche noch nicht freigegeben
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": "user"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "globus"})
+    result = await flow.async_configure(result["flow_id"], {"market_id": "kmd"})
+    assert result["type"] == "create_entry" and result["title"] == "GLOBUS Köln-Marsdorf"
+    await hass.async_block_till_done()
+    offers = state(hass, "globus_kmd_offers").attributes["discounts"]
+    assert len(offers) == 1 and offers[0]["category"] == "Frische" and offers[0]["old_price"] == 1.89
+    assert offers[0]["loyalty_price"] == 0.99
+    assert state(hass, "globus_kmd_leaflet", "image").attributes["pages"] == ["https://g.example/1.jpg"]
+    assert not any("202612" in str(call[1]) for call in aioclient_mock.mock_calls)
+
+    march.move_to("2026-03-12 11:00:00+00:00")  # Donnerstag
+    await result["result"].runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert state(hass, "globus_kmd_offers_preview").attributes["discounts"][0]["product"] == "Bald"
+
+
 def test_translations_match():
     base = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
 

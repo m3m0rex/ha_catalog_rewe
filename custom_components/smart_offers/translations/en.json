@@ -12,6 +12,7 @@
           "edeka": "EDEKA: offers of your store incl. app price",
           "norma": "NORMA: weekly offers incl. app price",
           "dennree": "denns BioMarkt: offers incl. app price",
+          "globus": "GLOBUS: leaflet and offers of your store",
           "bonus": "REWE Bonus: balance and coupons from eBons"
         }
       },
@@ -86,6 +87,12 @@
         "data": {
           "market_id": "Store"
         }
+      },
+      "globus": {
+        "title": "Choose a store",
+        "data": {
+          "market_id": "Store"
+        }
       }
     },
     "error": {
@@ -98,7 +105,8 @@
       "already_configured": "Already configured.",
       "reauth_successful": "The certificate was renewed.",
       "reconfigure_successful": "The certificate was replaced.",
-      "nothing_to_reconfigure": "There is nothing to reconfigure here. Change the folder in the options."
+      "nothing_to_reconfigure": "There is nothing to reconfigure here. Change the folder in the options.",
+      "cannot_connect": "The retailer cannot be reached right now. Please try again later."
     }
   },
   "options": {

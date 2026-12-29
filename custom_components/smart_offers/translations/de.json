@@ -12,6 +12,7 @@
           "edeka": "EDEKA: Angebote deines Markts inkl. App-Preis",
           "norma": "NORMA: Wochenangebote inkl. App-Preis",
           "dennree": "denns BioMarkt: Angebote inkl. App-Preis",
+          "globus": "GLOBUS: Prospekt und Angebote deiner Markthalle",
           "bonus": "REWE Bonus: Guthaben und Coupons aus eBons"
         }
       },
@@ -86,6 +87,12 @@
         "data": {
           "market_id": "Markt"
         }
+      },
+      "globus": {
+        "title": "Markthalle auswählen",
+        "data": {
+          "market_id": "Markthalle"
+        }
       }
     },
     "error": {
@@ -98,7 +105,8 @@
       "already_configured": "Ist bereits eingerichtet.",
       "reauth_successful": "Das Zertifikat wurde erneuert.",
       "reconfigure_successful": "Das Zertifikat wurde ausgetauscht.",
-      "nothing_to_reconfigure": "Hier gibt es nichts neu einzurichten. Den Ordner änderst du in den Optionen."
+      "nothing_to_reconfigure": "Hier gibt es nichts neu einzurichten. Den Ordner änderst du in den Optionen.",
+      "cannot_connect": "Der Händler ist gerade nicht erreichbar. Bitte versuche es später noch einmal."
     }
   },
   "options": {

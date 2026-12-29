@@ -28,7 +28,8 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 | **Kaufland** | ✅ verfügbar | Angebotsseite deiner Filiale, mit Öffnungszeiten | Kaufland-Card-Preis |
 | **NORMA** | ✅ verfügbar | Angebotsseite norma-online.de, ohne Filialauswahl | NORMA-App-Preis |
 | **denns BioMarkt** | ✅ verfügbar | öffentliche JSON-API (biomarkt.de) | App-Preis |
-| Globus, tegut | 🔜 geplant | – | – |
+| **GLOBUS** | ✅ verfügbar | Online-Faltblatt deiner Markthalle, mit Prospekt zum Blättern | mein-GLOBUS-Preis |
+| tegut | 🔜 geplant | – | – |
 
 Wünsche und Reihenfolge gern über die [Issues](https://github.com/m3m0rex/ha_smartoffers/issues).
 

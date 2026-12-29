@@ -21,6 +21,7 @@ PROVIDER_KAUFLAND = "kaufland"
 PROVIDER_EDEKA = "edeka"
 PROVIDER_NORMA = "norma"
 PROVIDER_DENNREE = "dennree"
+PROVIDER_GLOBUS = "globus"
 MARKET_PROVIDERS = (
     PROVIDER_REWE,
     PROVIDER_ALDI_SUED,
@@ -30,6 +31,7 @@ MARKET_PROVIDERS = (
     PROVIDER_EDEKA,
     PROVIDER_NORMA,
     PROVIDER_DENNREE,
+    PROVIDER_GLOBUS,
 )
 
 # ALDI SÜD: Standard-Markt (servicePoint der Angebote-Seite); je Markt kaum unterschiedlich

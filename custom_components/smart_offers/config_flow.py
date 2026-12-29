@@ -52,6 +52,7 @@ from .const import (
     PROVIDER_ALDI_SUED,
     PROVIDER_DENNREE,
     PROVIDER_EDEKA,
+    PROVIDER_GLOBUS,
     PROVIDER_KAUFLAND,
     PROVIDER_LIDL,
     PROVIDER_NORMA,
@@ -60,7 +61,7 @@ from .const import (
     TYPE_BONUS,
     TYPE_MARKET,
 )
-from .providers import edeka, kaufland
+from .providers import edeka, globus, kaufland
 
 MAX_PEM_BYTES = 64 * 1024
 CERT_SCHEMA = vol.Schema(
@@ -260,7 +261,7 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
     def _store_form(self, step_id: str) -> ConfigFlowResult:
         options = [
             SelectOptionDict(value=k, label=f"{name} · {address}")
-            for k, (name, address) in list(self._stores.items())[:50]
+            for k, (name, address) in list(self._stores.items())[:100]
         ]
         return self.async_show_form(
             step_id=step_id,
@@ -309,6 +310,17 @@ class CatalogConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title="denns BioMarkt", data={CONF_TYPE: TYPE_MARKET, CONF_PROVIDER: PROVIDER_DENNREE}
         )
+
+    async def async_step_globus(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """GLOBUS: Markthalle auswählen."""
+        if user_input is not None:
+            return await self._async_create_store(PROVIDER_GLOBUS, user_input)
+        try:
+            stores = await globus.async_get_stores(async_get_clientsession(self.hass))
+        except CatalogError:
+            return self.async_abort(reason="cannot_connect")
+        self._stores = {code: ("GLOBUS", name) for code, name in stores.items()}
+        return self._store_form("globus")
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Zertifikat ist abgelaufen oder fehlt."""

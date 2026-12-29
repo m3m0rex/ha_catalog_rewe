@@ -10,6 +10,7 @@ from .aldi import AldiSuedProvider
 from .base import MarketProvider
 from .dennree import DennreeProvider
 from .edeka import EdekaProvider
+from .globus import GlobusProvider
 from .kaufland import KauflandProvider
 from .lidl import LidlProvider
 from .norma import NormaProvider
@@ -27,6 +28,7 @@ _PROVIDERS: dict[str, type[MarketProvider]] = {
         EdekaProvider,
         NormaProvider,
         DennreeProvider,
+        GlobusProvider,
     )
 }
 
