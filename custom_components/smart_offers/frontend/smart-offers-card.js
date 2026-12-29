@@ -2,23 +2,35 @@
 const TEXTS = {
   de: {
     title: "Prospekt", leaflet: "Prospekt", offers: "Angebote", bonus: "Bonus", this_week: "Diese Woche", next_week: "Nächste Woche",
-    search: "Angebote durchsuchen", all: "Alle Kategorien", only_bonus: "Nur mit Bonus", valid: "Gültig {from} – {until}", page: "Seite {n} von {total}",
+    search: "Angebote durchsuchen", all: "Alle Kategorien", only_bonus: "Nur Bonus- und App-Preise", valid: "Gültig {from} – {until}", page: "Seite {n} von {total}",
     prev: "Zurückblättern", next: "Weiterblättern", no_pages: "Für diese Woche gibt es noch keinen Prospekt.", no_offers: "Keine passenden Angebote.",
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
     setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „SmartOffers“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
-    earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", loyalty_label: "{v} mit {name}", cfg_title: "Überschrift", cfg_entry: "Markt (leer = Auswahl in der Karte)", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
+    earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", loyalty_label: "{v} mit {name}", cfg_title: "Überschrift", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
     not_an_ebon: "kein lesbarer REWE-eBon", too_large: "zu groß", other: "Fehler beim Hochladen", market: "Markt",
+    all_markets: "Alle Märkte", more: "Weitere anzeigen ({n})", zoom: "{page} vergrößern", close: "Schließen", old_price: "vorher {v}",
+    sort: "Sortierung", sort_default: "Wie im Prospekt", sort_price: "Preis", sort_discount: "Rabatt", sort_name: "Name",
+    cfg_entries: "Märkte (leer = alle)", cfg_search_all: "Angebote aller Märkte gemeinsam zeigen", cfg_filter: "Nur diese Begriffe (mit Komma trennen)",
+    cfg_categories: "Nur diese Kategorien", cfg_hide_categories: "Kategorien ausblenden", cfg_sort: "Sortierung beim Öffnen", cfg_show_old_price: "Alten Preis und Rabatt zeigen",
+    cfg_layout: "Darstellung der Angebote", layout_grid: "Kacheln", layout_list: "Kompakte Liste", layout_row: "Eine Zeile zum Wischen", cfg_max_items: "Höchstens so viele Angebote", cfg_hide: "Ausblenden",
+    sec_offers: "Angebote", sec_look: "Aussehen", hide_market: "Marktauswahl", hide_week: "Wochenwahl", hide_valid: "Gültigkeit", hide_search: "Suche", hide_category: "Kategorien", hide_sort: "Sortierung", hide_bonus: "Bonus-Filter", hide_images: "Produktbilder", hide_thumbs: "Vorschaubilder im Prospekt",
   },
   en: {
     title: "Leaflet", leaflet: "Leaflet", offers: "Offers", bonus: "Bonus", this_week: "This week", next_week: "Next week",
-    search: "Search offers", all: "All categories", only_bonus: "Only with bonus", valid: "Valid {from} – {until}", page: "Page {n} of {total}",
+    search: "Search offers", all: "All categories", only_bonus: "Only bonus and app prices", valid: "Valid {from} – {until}", page: "Page {n} of {total}",
     prev: "Previous page", next: "Next page", no_pages: "There is no leaflet for this week yet.", no_offers: "No matching offers.",
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
     setup: "Settings → Devices & services → Add integration → “SmartOffers”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
-    earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", loyalty_label: "{v} with {name}", cfg_title: "Title", cfg_entry: "Store (empty = choose in the card)", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
+    earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", loyalty_label: "{v} with {name}", cfg_title: "Title", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
     not_an_ebon: "not a readable REWE eBon", too_large: "too large", other: "upload failed", market: "Store",
+    all_markets: "All stores", more: "Show more ({n})", zoom: "Enlarge {page}", close: "Close", old_price: "was {v}",
+    sort: "Sort by", sort_default: "As in the leaflet", sort_price: "Price", sort_discount: "Discount", sort_name: "Name",
+    cfg_entries: "Stores (empty = all)", cfg_search_all: "Show offers of all stores together", cfg_filter: "Only these terms (separate with commas)",
+    cfg_categories: "Only these categories", cfg_hide_categories: "Hide categories", cfg_sort: "Initial sorting", cfg_show_old_price: "Show old price and discount",
+    cfg_layout: "Offer layout", layout_grid: "Tiles", layout_list: "Compact list", layout_row: "One row to swipe", cfg_max_items: "Maximum number of offers", cfg_hide: "Hide",
+    sec_offers: "Offers", sec_look: "Appearance", hide_market: "Store selection", hide_week: "Week selection", hide_valid: "Validity", hide_search: "Search", hide_category: "Categories", hide_sort: "Sorting", hide_bonus: "Bonus filter", hide_images: "Product pictures", hide_thumbs: "Leaflet thumbnails",
   },
 };
 
@@ -64,6 +76,35 @@ main { padding:16px; }
 .offer img { max-width:100%; max-height:110px; object-fit:contain; }
 .offer .name { font-weight:500; }
 .offer small { flex:1; line-height:1.35; }
+.offer .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.offer .cost { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
+.offer .cost s { color:var(--secondary-text-color,#666); font-size:14px; }
+.offer .cut { font-size:13px; font-weight:600; color:var(--error-color,#c62828); }
+.offer .store { font-size:13px; font-weight:500; color:var(--secondary-text-color,#666); }
+.grid .nopic .info, .strip .nopic .info { padding-right:44px; }
+.strip { display:flex; gap:12px; overflow-x:auto; padding-bottom:8px; scroll-snap-type:x proximity; }
+.strip .name, .strip small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.strip .offer small { flex:none; }
+.strip > * { flex:0 0 160px; scroll-snap-align:start; }
+.list .offer { flex-direction:row; align-items:center; gap:12px; padding:8px 0; border:0; border-bottom:1px solid var(--divider-color,#e0e0e0); border-radius:0; }
+.list .offer .pic { flex:none; width:52px; height:52px; }
+.list .offer .pic img { max-height:52px; }
+.list .offer .info { gap:2px; }
+.list .offer .cost { flex:none; max-width:40%; flex-direction:column; align-items:flex-end; gap:0; }
+.list .offer .add { position:static; flex:none; order:1; margin-right:4px; }
+.more { display:block; margin:12px auto 0; border:1px solid var(--divider-color,#ddd); }
+.book img { cursor:zoom-in; }
+.book img:focus-visible { outline:3px solid var(--primary-color,#03a9f4); }
+#root { display:contents; }
+dialog { width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#111; color:#fff; }
+dialog[open] { display:flex; flex-direction:column; }
+dialog .bar { display:flex; align-items:center; justify-content:center; gap:12px; padding:4px 8px; }
+dialog .bar button { font-size:26px; }
+dialog .bar .close { margin-left:auto; }
+dialog .bar .fill { margin-right:auto; width:44px; }
+dialog .stage { flex:1; min-height:0; overflow:auto; display:flex; }
+dialog .stage img { margin:auto; max-width:100%; max-height:100%; object-fit:contain; cursor:zoom-in; }
+dialog .stage.big img { max-width:none; max-height:none; cursor:zoom-out; }
 .price { font-size:20px; font-weight:700; }
 .badge { align-self:flex-start; padding:2px 8px; border-radius:6px; font-size:13px; font-weight:600; background:var(--warning-color,#ffa600); color:#1c1300; }
 .big { font-size:40px; font-weight:700; }
@@ -78,6 +119,17 @@ summary b { margin-left:auto; }
 `;
 
 const VIEWS = ["leaflet", "offers", "bonus"];
+const LAYOUTS = ["grid", "list", "row"];
+const SORTS = ["default", "price", "discount", "name"];
+const HIDE = ["market", "week", "valid", "search", "category", "sort", "bonus", "images", "thumbs"];
+const STEP = 200; // so viele Angebote auf einmal, damit große Märkte flüssig bleiben
+
+const terms = (value) => (Array.isArray(value) ? value : String(value ?? "").split(",")).map((v) => String(v).trim().toLowerCase()).filter(Boolean);
+const wordsOf = (text) => ` ${String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
+// „Obst“ trifft „Obst & Gemüse“, „Wein“ aber nicht „Schwein“
+const inCategories = (offer, list) => list.some((c) => wordsOf(offer.category).includes(wordsOf(c)));
+const discount = (o) => (o.old_price > o.price && o.price > 0 ? 1 - o.price / o.old_price : 0);
+const cost = (o) => o.price ?? o.loyalty_price ?? Infinity;
 
 const h = (tag, props = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -92,12 +144,15 @@ const h = (tag, props = {}, ...kids) => {
 const safeUrl = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 const picture = (url, alt, extra = {}) => h("img", { src: safeUrl(url), alt, loading: "lazy", referrerpolicy: "no-referrer", ...extra });
 
-class CatalogReweCard extends HTMLElement {
+class SmartOffersCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._s = { tab: "leaflet", market: 0, week: 0, page: 0, query: "", category: "", onlyBonus: false };
+    this._s = { tab: "leaflet", market: 0, week: 0, page: 0, query: "", category: "", onlyBonus: false, sort: "default", limit: 0 };
     this._data = null;
+    this._root = h("div", { id: "root" });
+    this._zoom = h("dialog", { onclose: () => { this._zoomPage = null; } });
+    this.shadowRoot.append(h("style", {}, CSS), this._root, this._zoom);
     this._added = {};
     this._wide = false;
     this._resize = new ResizeObserver(([entry]) => {
@@ -106,8 +161,8 @@ class CatalogReweCard extends HTMLElement {
     });
     this.addEventListener("keydown", (ev) => {
       if (this._s.tab !== "leaflet" || /^(INPUT|SELECT)$/.test(ev.composedPath()[0].tagName)) return;
-      if (ev.key === "ArrowLeft") this._turn(-1);
-      if (ev.key === "ArrowRight") this._turn(1);
+      const dir = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
+      if (dir) { if (this._zoom.open) this._zoomTo(this._zoomPage + dir); else this._turn(dir); }
     });
   }
 
@@ -115,17 +170,33 @@ class CatalogReweCard extends HTMLElement {
 
   static async getConfigForm() {
     const t = TEXTS[(document.querySelector("home-assistant")?.hass?.language || "de").startsWith("de") ? "de" : "en"];
-    const labels = { title: t.cfg_title, entry: t.cfg_entry, views: t.cfg_views, week: t.cfg_week, add_to: t.cfg_add };
-    const select = (options, multiple = false) => ({ select: { multiple, mode: "list", options: options.map(([value, label]) => ({ value, label })) } });
+    const hass = document.querySelector("home-assistant")?.hass;
+    const { markets } = await hass.callWS({ type: "smart_offers/catalog" }).catch(() => ({ markets: [] }));
+    const categories = [...new Set(markets.flatMap((m) => m.weeks.flatMap((w) => w.offers.map((o) => o.category))).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+    const select = (options, extra = {}) => ({ select: { mode: "list", ...extra, options: options.map(([value, label]) => ({ value, label })) } });
+    const category = select(categories.map((c) => [c, c]), { multiple: true, custom_value: true, mode: "dropdown" });
     return {
       schema: [
         { name: "title", selector: { text: {} } },
-        { name: "entry", selector: { config_entry: { integration: "smart_offers" } } },
-        { name: "views", selector: select(VIEWS.map((v) => [v, t[v]]), true) },
+        { name: "entries", selector: select(markets.map((m) => [m.id, m.title]), { multiple: true }) },
+        { name: "views", selector: select(VIEWS.map((v) => [v, t[v]]), { multiple: true }) },
         { name: "week", selector: select([["current", t.this_week], ["next", t.next_week]]) },
         { name: "add_to", selector: { entity: { domain: "todo" } } },
+        { name: "", type: "expandable", flatten: true, title: t.sec_offers, schema: [
+          { name: "search_all", selector: { boolean: {} } },
+          { name: "filter", selector: { text: {} } },
+          { name: "categories", selector: category },
+          { name: "hide_categories", selector: category },
+          { name: "sort", selector: select(SORTS.map((v) => [v, t[`sort_${v}`]]), { mode: "dropdown" }) },
+          { name: "show_old_price", default: true, selector: { boolean: {} } },
+        ] },
+        { name: "", type: "expandable", flatten: true, title: t.sec_look, schema: [
+          { name: "layout", selector: select(LAYOUTS.map((v) => [v, t[`layout_${v}`]])) },
+          { name: "max_items", selector: { number: { min: 1, max: 500, mode: "box" } } },
+          { name: "hide", selector: select(HIDE.map((v) => [v, t[`hide_${v}`]]), { multiple: true }) },
+        ] },
       ],
-      computeLabel: (field) => labels[field.name],
+      computeLabel: (field) => field.title || t[field.name === "add_to" ? "cfg_add" : `cfg_${field.name}`],
     };
   }
 
@@ -133,11 +204,17 @@ class CatalogReweCard extends HTMLElement {
     const views = config.views?.length ? config.views : VIEWS;
     if (!Array.isArray(views) || views.some((v) => !VIEWS.includes(v))) throw new Error(`views: ${VIEWS.join(", ")}`);
     if (config.week && !["current", "next"].includes(config.week)) throw new Error("week: current, next");
+    if (config.layout && !LAYOUTS.includes(config.layout)) throw new Error(`layout: ${LAYOUTS.join(", ")}`);
+    if (config.sort && !SORTS.includes(config.sort)) throw new Error(`sort: ${SORTS.join(", ")}`);
+    const hide = terms(config.hide);
+    if (hide.some((v) => !HIDE.includes(v))) throw new Error(`hide: ${HIDE.join(", ")}`);
     this._config = config;
+    this._hide = new Set(hide);
+    this._entries = config.entries?.length ? [config.entries].flat() : config.entry ? [config.entry] : null;
     this._views = VIEWS.filter((v) => views.includes(v));
     if (!this._views.includes(this._s.tab)) this._s.tab = this._views[0];
     this._s.week = config.week === "next" ? 1 : 0;
-    this._s.market = 0;
+    Object.assign(this._s, { market: config.search_all ? "all" : 0, sort: config.sort || "default", limit: 0 });
     this._render();
   }
 
@@ -160,7 +237,7 @@ class CatalogReweCard extends HTMLElement {
 
   get _markets() {
     const { markets } = this._data;
-    return this._config.entry ? markets.filter((m) => m.id === this._config.entry) : markets;
+    return this._entries ? markets.filter((m) => this._entries.includes(m.id)) : markets;
   }
 
   get _lang() { return (this._hass?.language || "de").startsWith("de") ? "de" : "en"; }
@@ -184,7 +261,13 @@ class CatalogReweCard extends HTMLElement {
 
   _set(patch) { Object.assign(this._s, patch); this._render(); }
 
-  get _week() { return this._markets[this._s.market]?.weeks[this._s.week]; }
+  // „Alle Märkte“ gibt es nur bei den Angeboten; der Prospekt zeigt dann den ersten Markt
+  get _all() { return this._s.market === "all" && this._s.tab === "offers" && this._markets.length > 1; }
+
+  get _week() {
+    if (this._all) return { offers: this._markets.flatMap((m) => m.weeks[this._s.week].offers.map((o) => ({ ...o, store: m.title }))), pages: [] };
+    return this._markets[this._s.market === "all" ? 0 : this._s.market]?.weeks[this._s.week];
+  }
 
   // Breiter Bildschirm: Titelseite allein, danach Doppelseiten
   get _spread() {
@@ -208,8 +291,8 @@ class CatalogReweCard extends HTMLElement {
     const thumbs = this.shadowRoot.querySelector(".thumbs")?.scrollLeft;
     const tab = (id) => h("button", { role: "tab", "data-key": `tab-${id}`, "aria-selected": String(this._s.tab === id), onclick: () => this._set({ tab: id }) }, this._t(id));
     const scroll = this.shadowRoot.querySelector(".scroll")?.scrollTop;
-    this.shadowRoot.replaceChildren(
-      h("style", {}, CSS),
+    const across = this.shadowRoot.querySelector(".strip")?.scrollLeft;
+    this._root.replaceChildren(
       h("ha-card", {},
         this._config.title && h("h1", {}, this._config.title),
         this._views.length > 1 && h("div", { role: "tablist" }, this._views.map(tab)),
@@ -222,6 +305,8 @@ class CatalogReweCard extends HTMLElement {
     }
     const box = this.shadowRoot.querySelector(".scroll");
     if (box && scroll) box.scrollTop = scroll;
+    const row = this.shadowRoot.querySelector(".strip");
+    if (row && across) row.scrollLeft = across;
     if (focus) {
       const el = this.shadowRoot.querySelector(`[data-key="${CSS_escape(focus)}"]`);
       el?.focus({ preventScroll: true });
@@ -232,13 +317,14 @@ class CatalogReweCard extends HTMLElement {
   _marketView() {
     const markets = this._markets, week = this._week;
     if (!week) return h("p", { class: "empty" }, this._t("no_market"), h("br"), h("span", { class: "muted" }, this._t("setup")));
-    const seg = (n, label) => h("button", { "data-key": `week-${n}`, "aria-pressed": String(this._s.week === n), onclick: () => this._set({ week: n, page: 0, category: "" }) }, this._t(label));
+    const seg = (n, label) => h("button", { "data-key": `week-${n}`, "aria-pressed": String(this._s.week === n), onclick: () => this._set({ week: n, page: 0, category: "", limit: 0 }) }, this._t(label));
     return [
       h("div", { class: "tools" },
-        markets.length > 1 && h("select", { "data-key": "market", "aria-label": this._t("market"), onchange: (ev) => this._set({ market: +ev.target.value, page: 0, category: "" }) },
+        markets.length > 1 && !this._hide.has("market") && h("select", { "data-key": "market", "aria-label": this._t("market"), onchange: (ev) => this._set({ market: ev.target.value === "all" ? "all" : +ev.target.value, page: 0, category: "", limit: 0 }) },
+          this._config.search_all && this._s.tab === "offers" && h("option", { value: "all", selected: this._all }, this._t("all_markets")),
           markets.map((m, i) => h("option", { value: i, selected: i === this._s.market }, m.title))),
-        h("div", { class: "seg" }, seg(0, "this_week"), seg(1, "next_week")),
-        week.valid_until && h("span", { class: "muted" }, this._t("valid", { from: this._day(week.valid_from), until: this._day(week.valid_until) }))),
+        !this._hide.has("week") && h("div", { class: "seg" }, seg(0, "this_week"), seg(1, "next_week")),
+        week.valid_until && !this._hide.has("valid") && h("span", { class: "muted" }, this._t("valid", { from: this._day(week.valid_from), until: this._day(week.valid_until) }))),
       this._s.tab === "leaflet" ? this._leafletView(week) : this._offersView(week)];
   }
 
@@ -252,40 +338,87 @@ class CatalogReweCard extends HTMLElement {
       h("div", { class: `book${shown.length > 1 ? " two" : ""}`,
         ontouchstart: (ev) => { startX = ev.touches.length === 1 ? ev.touches[0].clientX : null; },
         ontouchend: (ev) => { if (startX == null) return; const dx = ev.changedTouches[0].clientX - startX; startX = null; if (Math.abs(dx) > 50) this._turn(dx < 0 ? 1 : -1); } },
-        shown.map((p, i) => picture(p.image, this._t("page", { n: first + i + 1, total: pages.length }), { loading: "eager" }))),
+        shown.map((p, i) => picture(p.image, this._t("page", { n: first + i + 1, total: pages.length }), {
+          loading: "eager", role: "button", tabindex: "0", "data-key": `zoom-${first + i}`, "aria-label": this._t("zoom", { page: this._t("page", { n: first + i + 1, total: pages.length }) }),
+          onclick: () => this._zoomTo(first + i), onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._zoomTo(first + i); } } }))),
       h("div", { class: "nav" },
         h("button", { "data-key": "prev", "aria-label": this._t("prev"), "aria-disabled": String(first === 0), onclick: () => this._turn(-1) }, "‹"),
         h("span", { "aria-live": "polite" }, label),
         h("button", { "data-key": "next", "aria-label": this._t("next"), "aria-disabled": String(last >= pages.length - 1), onclick: () => this._turn(1) }, "›")),
-      h("div", { class: "thumbs" }, pages.map((p, i) => h("button", { "data-key": `page-${i}`, "aria-label": this._t("page", { n: i + 1, total: pages.length }), "aria-current": String(shown.includes(p)), onclick: () => this._set({ page: i }) }, picture(p.thumbnail, ""))))];
+      !this._hide.has("thumbs") && h("div", { class: "thumbs" }, pages.map((p, i) => h("button", { "data-key": `page-${i}`, "aria-label": this._t("page", { n: i + 1, total: pages.length }), "aria-current": String(shown.includes(p)), onclick: () => this._set({ page: i }) }, picture(p.thumbnail, ""))))];
+  }
+
+  // Prospektseite im Vollbild; Antippen schaltet zwischen „ganze Seite“ und Vergrößerung um
+  _zoomTo(page) {
+    const pages = this._week?.pages || [];
+    if (!pages[page]) return;
+    this._zoomPage = page;
+    const label = this._t("page", { n: page + 1, total: pages.length });
+    const nav = (dir, sign, text) => h("button", { "data-dir": dir, "aria-label": this._t(text), "aria-disabled": String(!pages[page + dir]), onclick: () => this._zoomTo(page + dir) }, sign);
+    let startX = null;
+    const stage = h("div", { class: "stage",
+      ontouchstart: (ev) => { startX = ev.touches.length === 1 && !stage.classList.contains("big") ? ev.touches[0].clientX : null; },
+      ontouchend: (ev) => { if (startX == null) return; const dx = ev.changedTouches[0].clientX - startX; startX = null; if (Math.abs(dx) > 50) this._zoomTo(page + (dx < 0 ? 1 : -1)); } });
+    const image = picture(pages[page].image, label, { loading: "eager", onclick: (ev) => {
+      const box = image.getBoundingClientRect(), x = (ev.clientX - box.left) / box.width, y = (ev.clientY - box.top) / box.height;
+      const big = stage.classList.toggle("big");
+      image.style.width = big ? `${Math.max(box.width * 2.2, image.naturalWidth)}px` : "";
+      if (big) stage.scrollTo(image.offsetWidth * x - stage.clientWidth / 2, image.offsetHeight * y - stage.clientHeight / 2);
+    } });
+    stage.append(image);
+    const focus = this.shadowRoot.activeElement?.dataset?.dir;
+    this._zoom.replaceChildren(
+      h("div", { class: "bar" }, h("span", { class: "fill" }), nav(-1, "‹", "prev"), h("span", { "aria-live": "polite" }, label), nav(1, "›", "next"),
+        h("button", { class: "close", "aria-label": this._t("close"), onclick: () => this._zoom.close() }, "×")),
+      stage);
+    if (!this._zoom.open) this._zoom.showModal();
+    if (focus) this._zoom.querySelector(`[data-dir="${focus}"]`)?.focus();
+    if (page !== this._s.page) this._set({ page });
   }
 
   _offersView(week) {
-    const s = this._s, words = s.query.toLowerCase().split(/\s+/).filter(Boolean);
-    const categories = [...new Set(week.offers.map((o) => o.category).filter(Boolean))];
-    const list = week.offers.filter((o) => (!s.category || o.category === s.category) && (!s.onlyBonus || o.loyalty_bonus_value)
-      && words.every((w) => `${o.product} ${o.brand || ""} ${o.base_price || ""} ${o.category || ""}`.toLowerCase().includes(w)));
+    const s = this._s, c = this._config, shown = (name) => !this._hide.has(name);
+    const words = s.query.toLowerCase().split(/\s+/).filter(Boolean);
+    const only = terms(c.categories), without = terms(c.hide_categories), wanted = terms(c.filter);
+    const text = (o) => `${o.product} ${o.brand || ""} ${o.base_price || ""} ${o.category || ""}`.toLowerCase();
+    const base = week.offers.filter((o) => (!only.length || inCategories(o, only)) && !inCategories(o, without)
+      && (!wanted.length || wanted.some((w) => `${o.product} ${o.brand || ""}`.toLowerCase().includes(w))));
+    const categories = [...new Set(base.map((o) => o.category).filter(Boolean))];
+    const list = base.filter((o) => (!s.category || o.category === s.category) && (!s.onlyBonus || o.loyalty_bonus_value || o.loyalty_price != null)
+      && words.every((w) => text(o).includes(w)));
+    const order = { price: (x, y) => cost(x) - cost(y) || 0, discount: (x, y) => discount(y) - discount(x), name: (x, y) => x.product.localeCompare(y.product, this._lang) }[s.sort];
+    if (order) list.sort(order);
+    const limit = s.limit || c.max_items || (c.layout === "row" ? 30 : STEP);
+    const layout = { list: "list scroll", row: "strip" }[c.layout] || "grid scroll";
     return [
-      h("div", { class: "tools" },
-        h("input", { type: "search", "data-key": "search", value: s.query, placeholder: this._t("search"), "aria-label": this._t("search"), oninput: (ev) => this._set({ query: ev.target.value }) }),
-        h("select", { "data-key": "category", "aria-label": this._t("all"), onchange: (ev) => this._set({ category: ev.target.value }) },
-          h("option", { value: "" }, this._t("all")), categories.map((c) => h("option", { value: c, selected: c === s.category }, c))),
-        h("label", {}, h("input", { type: "checkbox", "data-key": "only-bonus", checked: s.onlyBonus, onchange: (ev) => this._set({ onlyBonus: ev.target.checked }) }), this._t("only_bonus"))),
-      list.length ? h("div", { class: "grid scroll" }, list.map((o) => this._offer(o))) : h("p", { class: "empty" }, this._t("no_offers"))];
+      ["search", "category", "sort", "bonus"].some(shown) && h("div", { class: "tools" },
+        shown("search") && h("input", { type: "search", "data-key": "search", value: s.query, placeholder: this._t("search"), "aria-label": this._t("search"), oninput: (ev) => this._set({ query: ev.target.value, limit: 0 }) }),
+        shown("category") && h("select", { "data-key": "category", "aria-label": this._t("all"), onchange: (ev) => this._set({ category: ev.target.value, limit: 0 }) },
+          h("option", { value: "" }, this._t("all")), categories.map((name) => h("option", { value: name, selected: name === s.category }, name))),
+        shown("sort") && h("select", { "data-key": "sort", "aria-label": this._t("sort"), onchange: (ev) => this._set({ sort: ev.target.value, limit: 0 }) },
+          SORTS.map((v) => h("option", { value: v, selected: v === s.sort }, this._t(`sort_${v}`)))),
+        shown("bonus") && h("label", {}, h("input", { type: "checkbox", "data-key": "only-bonus", checked: s.onlyBonus, onchange: (ev) => this._set({ onlyBonus: ev.target.checked, limit: 0 }) }), this._t("only_bonus"))),
+      list.length ? h("div", { class: layout }, list.slice(0, limit).map((o) => this._offer(o))) : h("p", { class: "empty" }, this._t("no_offers")),
+      list.length > limit && h("button", { class: "more", "data-key": "more", onclick: () => this._set({ limit: limit + STEP }) }, this._t("more", { n: list.length - limit }))];
   }
 
   _offer(o) {
     const cent = /cent|ct/i.test(o.loyalty_bonus_type || ""), pct = /pro|perc|%/i.test(o.loyalty_bonus_type || "");
     const bonus = o.loyalty_bonus_value && (pct ? `${o.loyalty_bonus_value} %` : this._money(cent ? o.loyalty_bonus_value / 100 : o.loyalty_bonus_value));
-    const count = this._added[o.product] || 0;
-    return h("article", { class: "card offer" },
-      h("div", { class: "pic" }, safeUrl(o.picture_link) && picture(o.picture_link, "")),
+    const count = this._added[o.product] || 0, image = !this._hide.has("images") && safeUrl(o.picture_link);
+    const cut = this._config.show_old_price !== false ? Math.round(discount(o) * 100) : 0;
+    return h("article", { class: `card offer${image ? "" : " nopic"}` },
+      image && h("div", { class: "pic" }, picture(image, "")),
       this._config.add_to && h("button", { class: `add${count ? " on" : ""}`, "aria-label": count ? this._t("added", { n: count }) : this._t("add"), onclick: (ev) => { ev.stopPropagation(); this._add(o); } }, count ? `✓${count > 1 ? " " + count : ""}` : "+"),
-      h("span", { class: "name" }, o.product),
-      h("small", { class: "muted" }, o.base_price || ""),
-      o.loyalty_price != null ? h("span", { class: "badge" }, this._t("loyalty_label", { v: this._money(o.loyalty_price), name: o.loyalty_name || "App" }))
-        : bonus && h("span", { class: "badge" }, this._t("bonus_label", { v: bonus })),
-      o.price != null && h("span", { class: "price" }, this._money(o.price)));
+      h("div", { class: "info" },
+        o.store && h("span", { class: "store" }, o.store),
+        h("span", { class: "name" }, o.product),
+        h("small", { class: "muted" }, o.base_price || ""),
+        o.loyalty_price != null ? h("span", { class: "badge" }, this._t("loyalty_label", { v: this._money(o.loyalty_price), name: o.loyalty_name || "App" }))
+          : bonus && h("span", { class: "badge" }, this._t("bonus_label", { v: bonus }))),
+      h("div", { class: "cost" },
+        o.price != null && h("span", { class: "price" }, this._money(o.price)),
+        cut > 0 && [h("s", { "aria-label": this._t("old_price", { v: this._money(o.old_price) }) }, this._money(o.old_price)), h("span", { class: "cut" }, `−${cut} %`)]));
   }
 
   _add(o) {
@@ -335,7 +468,7 @@ class CatalogReweCard extends HTMLElement {
 
 const CSS_escape = (value) => window.CSS.escape(value);
 if (!customElements.get("smart-offers-card")) {
-  customElements.define("smart-offers-card", CatalogReweCard);
+  customElements.define("smart-offers-card", SmartOffersCard);
   const de = (navigator.language || "de").startsWith("de");
   (window.customCards = window.customCards || []).push({
     type: "smart-offers-card", name: de ? "Supermarkt-Prospekt" : "Supermarket leaflet", description: TEXTS[de ? "de" : "en"].desc, preview: true,

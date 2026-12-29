@@ -5,6 +5,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
+from zlib import crc32
 
 from aiohttp import web
 from homeassistant.components import websocket_api
@@ -25,7 +26,9 @@ async def async_register_api(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), cache_headers=True)]
     )
-    add_extra_js_url(hass, f"{STATIC_URL}/{CARD_FILE}?v={VERSION}")
+    # Prüfsumme in der Adresse: Nach einem Update lädt der Browser die neue Karte statt der gespeicherten
+    card = await hass.async_add_executor_job((Path(__file__).parent / "frontend" / CARD_FILE).read_bytes)
+    add_extra_js_url(hass, f"{STATIC_URL}/{CARD_FILE}?v={VERSION}-{crc32(card):08x}")
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smart_offers/catalog"})

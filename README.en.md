@@ -88,6 +88,10 @@ The REWE interface only answers requests that present a client certificate. **It
 yourself:** a certificate and its private key as PEM files without a password. Then search for your store by postcode,
 town or street.
 
+The independent project [rewerse-engineering](https://github.com/ByteSizedMarius/rewerse-engineering) documents the
+interface and its certificate. It is affiliated with neither SmartOffers nor REWE; you have to check yourself whether
+using it complies with REWE's terms.
+
 ### REWE Bonus
 
 REWE Bonus is a separate entry and needs neither a certificate nor a login. The integration reads the balance, collected
@@ -211,10 +215,21 @@ The card ships with the integration and loads itself, no dashboard resource need
 | --- | --- | --- |
 | `type` | required | `custom:smart-offers-card` |
 | `title` | – | title |
-| `entry` | all stores | show only this store (selectable in the editor), otherwise choose in the card |
+| `entries` | all stores | show only these stores; easiest to tick in the editor (`entry` for a single store still works) |
 | `views` | all | sections: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | week shown first: `current` or `next` |
 | `add_to` | – | to-do list; every offer then gets a **＋** that puts it on the list |
+| `search_all` | `false` | show and search the offers of all selected stores together, with the store on each offer |
+| `filter` | – | only offers with one of these terms in the name or brand, e.g. `butter, coffee` |
+| `categories` | all | only these categories; the beginning of a word is enough |
+| `hide_categories` | – | hide these categories |
+| `sort` | `default` | initial sorting: `default` (as in the leaflet), `price`, `discount` or `name` |
+| `show_old_price` | `true` | show the old price and discount if the store provides one |
+| `layout` | `grid` | `grid` (tiles), `list` (compact list) or `row` (one row to swipe) |
+| `max_items` | – | show at most this many offers at first; “Show more” reveals the rest |
+| `hide` | – | hide parts: `market`, `week`, `valid`, `search`, `category`, `sort`, `bonus`, `images`, `thumbs` |
+
+All options can be set in the card editor. Tapping a leaflet page opens it full screen, tapping again enlarges it.
 
 ```yaml
 type: custom:smart-offers-card
@@ -222,6 +237,20 @@ title: Offers
 views:
   - offers
 add_to: todo.shopping_list
+```
+
+Watch list across all stores, cheapest offers first:
+
+```yaml
+type: custom:smart-offers-card
+title: Butter and coffee
+views:
+  - offers
+search_all: true
+filter: butter, kaffee
+sort: price
+layout: list
+max_items: 10
 ```
 
 ## Examples

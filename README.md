@@ -88,6 +88,10 @@ Die REWE-Schnittstelle antwortet nur, wenn die Anfrage ein Client-Zertifikat vor
 musst es selbst bereitstellen:** Zertifikat und zugehöriger privater Schlüssel als PEM-Dateien, ohne Passwort. Danach
 suchst du deinen Markt nach Postleitzahl, Ort oder Straße.
 
+Hintergrund zur Schnittstelle und zum Zertifikat dokumentiert das unabhängige Projekt
+[rewerse-engineering](https://github.com/ByteSizedMarius/rewerse-engineering). Es gehört weder zu SmartOffers noch zu
+REWE; ob die Nutzung mit den Bedingungen von REWE vereinbar ist, musst du selbst prüfen.
+
 ### REWE Bonus
 
 REWE Bonus ist ein eigener Eintrag und braucht weder Zertifikat noch Anmeldung. Die Integration liest Guthaben,
@@ -211,10 +215,22 @@ Die Karte kommt mit der Integration und lädt sich selbst, eine Dashboard-Ressou
 | --- | --- | --- |
 | `type` | erforderlich | `custom:smart-offers-card` |
 | `title` | – | Überschrift |
-| `entry` | alle Märkte | nur diesen Markt zeigen (im Editor auswählbar), sonst Auswahl in der Karte |
+| `entries` | alle Märkte | nur diese Märkte zeigen; am einfachsten im Editor anhaken (`entry` für einen einzelnen Markt gilt weiter) |
 | `views` | alle | Bereiche: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | Woche beim Öffnen: `current` oder `next` |
 | `add_to` | – | To-do-Liste; jedes Angebot bekommt dann ein **＋**, das es auf die Liste setzt |
+| `search_all` | `false` | Angebote aller gewählten Märkte gemeinsam zeigen und durchsuchen, mit dem Markt am Angebot |
+| `filter` | – | nur Angebote mit einem dieser Begriffe in Name oder Marke, z. B. `Butter, Kaffee` |
+| `categories` | alle | nur diese Kategorien; der Anfang eines Wortes genügt (`Obst` trifft „Obst & Gemüse“) |
+| `hide_categories` | – | diese Kategorien ausblenden |
+| `sort` | `default` | Sortierung beim Öffnen: `default` (wie im Prospekt), `price`, `discount` oder `name` |
+| `show_old_price` | `true` | alten Preis und Rabatt zeigen, wenn der Markt ihn nennt |
+| `layout` | `grid` | `grid` (Kacheln), `list` (kompakte Liste) oder `row` (eine Zeile zum Wischen) |
+| `max_items` | – | zunächst höchstens so viele Angebote zeigen; der Rest folgt über „Weitere anzeigen“ |
+| `hide` | – | Teile ausblenden: `market`, `week`, `valid`, `search`, `category`, `sort`, `bonus`, `images`, `thumbs` |
+
+Alle Optionen lassen sich im Karteneditor einstellen. Ein Tipp auf eine Prospektseite öffnet sie im Vollbild, ein
+weiterer vergrößert sie.
 
 ```yaml
 type: custom:smart-offers-card
@@ -222,6 +238,20 @@ title: Angebote
 views:
   - offers
 add_to: todo.einkaufsliste
+```
+
+Merkliste über alle Märkte, günstigste Angebote zuerst:
+
+```yaml
+type: custom:smart-offers-card
+title: Butter und Kaffee
+views:
+  - offers
+search_all: true
+filter: Butter, Kaffee
+sort: price
+layout: list
+max_items: 10
 ```
 
 ## Beispiele

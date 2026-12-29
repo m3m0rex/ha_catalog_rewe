@@ -10,6 +10,9 @@
 - Neuer Anbieter **ALDI Nord** (Prospekt zum Blättern und Angebote beider Wochen)
 - Prospekt zum Blättern jetzt auch für **ALDI SÜD**, **Lidl** und **Kaufland**
 - Karte: App- und Kartenpreise erscheinen als „2,99 € mit App“ bzw. „mit Card“ statt als Bonus
+- Karte: mehrere Märkte (`entries`), Suche über alle Märkte (`search_all`), Begriffe (`filter`), Kategorien (`categories`, `hide_categories`), Sortierung (`sort`), alter Preis mit Rabatt (`show_old_price`), Darstellung (`layout`, `max_items`, `hide`)
+- Karte: Prospektseiten öffnen sich im Vollbild und lassen sich vergrößern
+- Nach einem Update lädt der Browser die neue Karte von selbst
 
 ## [0.2.0]
 
