@@ -1,7 +1,8 @@
 """Kaufland: Wochenangebote je Filiale von filiale.kaufland.de. Kein Zertifikat, kein Konto.
 
 Die Übersichtsseite enthält alle Angebote dieser und der nächsten Woche als JSON. Welche Filiale gemeint ist, sagt ein
-Cookie. Preise mit Kaufland Card kommen als Treue-Vorteil, die Öffnungszeiten aus dem Filialfinder.
+Cookie. Preise mit Kaufland Card kommen als Treue-Vorteil, die Öffnungszeiten aus dem Filialfinder, der
+Prospekt vom Prospektdienst der Schwarz-Gruppe.
 """
 
 from __future__ import annotations
@@ -20,13 +21,18 @@ from homeassistant.util import dt as dt_util
 from ..api import CatalogAccessDenied, CatalogError
 from ..const import CONF_MARKET_ID, PROVIDER_KAUFLAND, VERSION
 from .base import MarketProvider
+from .schwarz import flyer_pages
 
 OFFERS_URL = "https://filiale.kaufland.de/angebote/uebersicht.html"
 STORES_URL = "https://filiale.kaufland.de/.klstorefinder.json"
+LEAFLETS_URL = "https://filiale.kaufland.de/prospekte.html"
+FLYER_URL = "https://endpoints.leaflets.schwarz/v4/flyer?flyer_identifier={}&region_id=0&region_code=0"
 STORE_COOKIE = "x-aem-variant"
 USER_AGENT = f"HomeAssistant-smart_offers/{VERSION} (+https://github.com/m3m0rex/ha_smartoffers)"
 
 _START = '{"component":"OfferTemplate"'
+# Adressen der Filialprospekte enden auf die Filialnummer, bundesweite Dauerprospekte auf 0
+_LEAFLET = re.compile(r"https://leaflets\.kaufland\.com/de-DE/([\w-]+)/ar/([1-9]\d*)")
 _PRICE = re.compile(r"\d+\.\d{2}")
 _DAYS = {
     "Monday": "Mo",
@@ -130,6 +136,18 @@ def kaufland_weeks(categories: list[dict[str, Any]], today: date) -> tuple[dict[
     return build(list(weeks[0].values())), build(list(weeks[1].values()))
 
 
+def add_leaflets(weeks: tuple[dict[str, Any], dict[str, Any]], flyers: list[dict[str, Any]], today: date) -> None:
+    """Prospektseiten der passenden Woche zuordnen, der umfangreichste Prospekt zuerst."""
+    # Die Prospekte beginnen teils schon am Sonntag, daher zählt der letzte Tag
+    sunday = (today + timedelta(days=6 - today.weekday())).isoformat()
+    for flyer in sorted(flyers, key=lambda f: len(f.get("pages") or []), reverse=True):
+        end = str(flyer.get("offerEndDate") or "")
+        if end >= today.isoformat():
+            week = weeks[end > sunday]
+            week["pages"] += flyer_pages(flyer)
+            week["available"] = week["available"] or bool(week["pages"])
+
+
 def kaufland_hours(store: dict[str, Any]) -> list[dict[str, str]]:
     """Öffnungszeiten ("Monday|07:00|22:00", "2026-12-31|07:00|18:00") im gemeinsamen Format."""
     rows = []
@@ -190,6 +208,7 @@ class KauflandProvider(MarketProvider):
     """Kaufland."""
 
     key = PROVIDER_KAUFLAND
+    has_leaflet = True
     has_hours = True
     has_loyalty = True
 
@@ -207,9 +226,24 @@ class KauflandProvider(MarketProvider):
         store = next((s for s in stores if s["n"] == self._store), None)
         return {"openingInfo": kaufland_hours(store)} if store else None
 
+    async def _leaflets(self) -> list[dict[str, Any]]:
+        """Prospekte der Filiale; ohne sie bleiben die Angebote."""
+        flyers = []
+        try:
+            page = await _get(self._session, LEAFLETS_URL, self._store)
+            for name in dict.fromkeys(match[1] for match in _LEAFLET.finditer(page)):
+                data = json.loads(await _get(self._session, FLYER_URL.format(name), None))
+                if isinstance(data, dict) and isinstance(data.get("flyer"), dict):
+                    flyers.append(data["flyer"])
+        except (CatalogError, ValueError):
+            pass
+        return flyers
+
     async def async_fetch(self) -> dict[str, Any]:
         """Diese und nächste Woche der Filiale."""
         page = await _get(self._session, OFFERS_URL, self._store)
         categories = await self.hass.async_add_executor_job(kaufland_categories, page)
-        current, following = kaufland_weeks(categories, dt_util.now().date())
+        today = dt_util.now().date()
+        current, following = kaufland_weeks(categories, today)
+        add_leaflets((current, following), await self._leaflets(), today)
         return {"current": current, "next": following, "market": await self._market(), "recalls": []}

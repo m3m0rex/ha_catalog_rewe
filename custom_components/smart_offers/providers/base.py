@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -21,6 +22,7 @@ class MarketProvider:
     has_hours: bool = False  # Öffnungszeiten
     has_recalls: bool = False  # Produktrückrufe
     has_loyalty: bool = False  # Bonus-/Treue-Angebote
+    max_interval: timedelta | None = None  # Öfter abfragen als eingestellt, z. B. bei ablaufenden Bildadressen
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Anbieter an einen Eintrag binden."""

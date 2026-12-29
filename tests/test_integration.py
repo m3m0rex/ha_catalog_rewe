@@ -286,6 +286,12 @@ def mock_aldi(aioclient_mock):
     aioclient_mock.clear_requests()
     aioclient_mock.get(f"{ALDI_BASE}/v2/product-category-tree", json=ALDI_TREE)
     aioclient_mock.get(f"{ALDI_BASE}/v3/product-search", json=ALDI_PRODUCTS)
+    leaflets = "https://prospekt.aldi-sued.de"
+    links = "".join(f'<a href="{leaflets}/{slug}">' for slug in ("aldi-reisemagazin", "kw11-26-op-mp", "kw12-26-op"))
+    aioclient_mock.get("https://www.aldi-sued.de/prospekte", text=links)
+    spreads = [{"pages": [{"images": {"at1600": "/1/a-at1600.jpg", "at200": "/1/a-at200.jpg"}}, {"images": {}}]}]
+    aioclient_mock.get(f"{leaflets}/kw11-26-op-mp/spreads.json", json=spreads)
+    aioclient_mock.get(f"{leaflets}/kw12-26-op/spreads.json", status=500)
 
 
 async def test_aldi_sued(hass, march, aioclient_mock):
@@ -310,13 +316,15 @@ async def test_aldi_sued(hass, march, aioclient_mock):
     assert offers.attributes["discounts"][1]["picture_link"] is None  # kein Bild
     assert offers.attributes["valid_until"] == "2026-03-14"  # Mo–Sa der laufenden Woche
 
-    # ALDI hat kein Prospektbild, keine Öffnungszeiten, keine Rückrufe, keine Bonus-Angebote
+    leaflet = state(hass, "aldi_sued_leaflet", "image")
+    assert leaflet.attributes["pages"] == ["https://view.publitas.com/1/a-at1600.jpg"]
+    assert state(hass, "aldi_sued_leaflet_preview", "image").state == "unavailable"
+    # ALDI hat keine Öffnungszeiten, keine Rückrufe, keine Bonus-Angebote
     registry = er.async_get(hass)
     for domain, key in (
         ("sensor", "aldi_sued_bonus_offers"),
         ("sensor", "aldi_sued_recalls"),
         ("binary_sensor", "aldi_sued_open"),
-        ("image", "aldi_sued_leaflet"),
     ):
         assert registry.async_get_entity_id(domain, DOMAIN, key) is None, key
 
@@ -359,6 +367,7 @@ LIDL_OVERVIEW = {
 }
 LIDL_FLYER_CUR = {
     "flyer": {
+        "pages": [{"image": "https://l.example/1.jpg", "thumbnail": "https://l.example/1s.jpg"}, {"image": None}],
         "products": {
             "1": {
                 "productId": "1",
@@ -376,7 +385,7 @@ LIDL_FLYER_CUR = {
                 "image": "http://unsicher/x.png",
                 "categoryPrimary": "Getränke/Kaffee",
             },
-        }
+        },
     }
 }
 LIDL_FLYER_NEXT = {
@@ -423,6 +432,7 @@ async def test_lidl(hass, march, aioclient_mock):
     assert offers.attributes["discounts"][1]["picture_link"] is None  # unsicheres http verworfen
     assert offers.attributes["valid_until"] == "2026-03-14"
     assert state(hass, "lidl_offers_preview").state == "1"  # nächste Woche
+    assert state(hass, "lidl_leaflet", "image").attributes["pages"] == ["https://l.example/1.jpg"]
 
 
 def penny_button(category, week, label):
@@ -484,6 +494,18 @@ async def test_kaufland(hass, march, aioclient_mock):
         text=f"<script>window.SSR['x'] = {json.dumps(data, separators=(',', ':'))};</script>",
     )
 
+    aioclient_mock.get(
+        "https://filiale.kaufland.de/prospekte.html",
+        text="".join(
+            f'<a href="https://leaflets.kaufland.com/de-DE/{name}">'
+            for name in ("A_2713/ar/2713", "B/ar/2713", "C/ar/0")
+        ),
+    )
+    flyer = "https://endpoints.leaflets.schwarz/v4/flyer?region_id=0&region_code=0&flyer_identifier="
+    for name, last in (("A_2713", "2026-03-14"), ("B", "2026-03-21")):
+        pages = [{"image": f"https://k.example/{name}.jpg"}]
+        aioclient_mock.get(f"{flyer}{name}", json={"flyer": {"offerEndDate": last, "pages": pages}})
+
     flow = hass.config_entries.flow
     result = await flow.async_init(DOMAIN, context={"source": "user"})
     result = await flow.async_configure(result["flow_id"], {"next_step_id": "kaufland"})
@@ -499,6 +521,8 @@ async def test_kaufland(hass, march, aioclient_mock):
     assert [(o["product"], o["category"]) for o in offers] == [("Zitronen", "Obst")]
     assert state(hass, f"{prefix}_offers_preview").state == "1"
     assert state(hass, f"{prefix}_open", "binary_sensor").attributes["opening_hours"] == {"Mo": "07:00 - 22:00"}
+    assert state(hass, f"{prefix}_leaflet", "image").attributes["pages"] == ["https://k.example/A_2713.jpg"]
+    assert state(hass, f"{prefix}_leaflet_preview", "image").attributes["pages"] == ["https://k.example/B.jpg"]
     page_calls = [c for c in aioclient_mock.mock_calls if c[1].path.endswith("uebersicht.html")]
     assert page_calls[0][3]["Cookie"] == "x-aem-variant=DE2713"
 
@@ -619,6 +643,62 @@ async def test_globus(hass, march, aioclient_mock):
     await result["result"].runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert state(hass, "globus_kmd_offers_preview").attributes["discounts"][0]["product"] == "Bald"
+
+
+async def test_aldi_nord(hass, march, aioclient_mock):
+    def next_data(props):
+        return (
+            f'<script id="__NEXT_DATA__" type="application/json">{json.dumps({"props": {"pageProps": props}})}</script>'
+        )
+
+    def offers(name, start, end):
+        price = {"priceValue": 0.99, "strikePrice": {"strikePriceValue": 1.89}, "validFromLocalDate": start}
+        price |= {"validUntilLocalDate": end, "basePrice": [{"basePriceValue": 4.95, "basePriceScale": "kg"}]}
+        item = {"name": name, "brandName": "MARKE", "salesUnit": "200 g", "depositValue": 0.25}
+        item |= {"promotionPrices": [price], "assets": [{"type": "primary", "url": "https://a.example/1.png"}]}
+        groups = [{"content": [{"title": "Snacks", "productIds": ["1"]}]}]
+        expired = item | {"promotionPrices": [price | {"validUntilLocalDate": "2026-03-01"}]}
+        res = {"algoliaDataMap": {"1": item, "2": expired}, "categories": groups}
+        return next_data({"apiData": json.dumps([["OFFER_GET", {"req": {}, "res": res}]])})
+
+    magazine = "https://magazine.aldi-nord.de/heft/"
+    settings = {"pages": [1, 2], "aws": {"url": "https://cdn.example/p/", "policy": "token=x&expires=1"}}
+    base = "https://www.aldi-nord.de"
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{base}/angebote.html", text=offers("Cracker", "2026-03-09", "2026-03-14"))
+    aioclient_mock.get(f"{base}/angebote-vorschau.html", text=offers("Kiwi", "2026-03-16", "2026-03-21"))
+    aioclient_mock.get(f"{base}/prospekte/aldi-aktuell.html", text=next_data({"page": {"link": magazine}}))
+    aioclient_mock.get(f"{base}/prospekte/aldi-vorschau.html", status=500)  # Angebote kommen trotzdem
+    aioclient_mock.get(magazine, text=f"<script>window.staticSettings ={json.dumps(settings)};</script>")
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ALDI Nord",
+        unique_id="aldi_nord",
+        data={"type": "market", "provider": "aldi_nord"},
+        options={"interval_hours": 24},
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    found = state(hass, "aldi_nord_offers").attributes["discounts"]
+    assert found == [
+        {
+            "product": "MARKE Cracker",
+            "price": 0.99,
+            "base_price": "200 g (1 kg = 4.95) zzgl. 0,25 € Pfand",
+            "category": "Snacks",
+            "picture_link": "https://a.example/1.png",
+            "valid_from": "2026-03-09",
+            "valid_until": "2026-03-14",
+            "brand": "MARKE",
+            "old_price": 1.89,
+        }
+    ]
+    pages = state(hass, "aldi_nord_leaflet", "image").attributes["pages"]
+    assert pages == [f"https://cdn.example/p/Pages/{n}/Zoom.jpg?token=x&expires=1" for n in (1, 2)]
+    assert state(hass, "aldi_nord_offers_preview").attributes["discounts"][0]["product"] == "MARKE Kiwi"
+    assert entry.runtime_data.update_interval == timedelta(hours=12)  # Bildadressen laufen sonst ab
 
 
 def test_translations_match():

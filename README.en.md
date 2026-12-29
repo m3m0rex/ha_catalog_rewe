@@ -14,7 +14,7 @@
 
 </div>
 
-SmartOffers brings the offers of nine German retailers into Home Assistant as sensors, all in the same data format. The
+SmartOffers brings the offers of ten German retailers into Home Assistant as sensors, all in the same data format. The
 bundled card lets you page through leaflets, search offers and put them on your shopping list.
 
 ![Paging through the leaflet in the card](docs/images/card-leaflet.png)
@@ -38,18 +38,18 @@ bundled card lets you page through leaflets, search offers and put them on your 
 
 | Retailer | Setup | Leaflet | Next week | Opening hours | Loyalty prices |
 | --- | --- | :---: | :---: | :---: | --- |
-| **ALDI SÜD** | instant | – | – | – | – |
+| **ALDI Nord** | instant | ✅ | ✅ | – | – |
+| **ALDI SÜD** | instant | ✅ | leaflet only | – | – |
 | **denns BioMarkt** | instant | – | ✅ | – | app |
 | **EDEKA** | find your store | – | – | ✅ | app |
 | **GLOBUS** | choose your store | ✅ | from Thursday | – | mein GLOBUS |
-| **Kaufland** | find your store | – | ✅ | ✅ | Kaufland Card |
-| **Lidl** | instant | – | ✅ | – | – |
+| **Kaufland** | find your store | ✅ | ✅ | ✅ | Kaufland Card |
+| **Lidl** | instant | ✅ | ✅ | – | – |
 | **NORMA** | instant | – | ✅ | – | app |
 | **PENNY** | instant | – | once published | – | app |
 | **REWE** | [certificate required](#rewe) | ✅ | ✅ | ✅ | REWE Bonus |
 
 - **Instant** means nationwide offers without choosing a store. Individual stores may differ.
-- **ALDI Nord** is planned.
 - **Netto Marken-Discount** rejects requests from Home Assistant and is therefore not supported.
 
 ## Installation
@@ -79,7 +79,7 @@ entry with its own device. You can add several stores of EDEKA, GLOBUS, Kaufland
 
 | Option | Default | Description |
 | --- | --- | --- |
-| Update interval | 12 hours | 6 to 24 hours |
+| Update interval | 12 hours | 6 to 24 hours, at most 12 for ALDI Nord |
 | Watch list | empty | Each search term creates a sensor with the lowest price. All words of a term must occur in the product name, brand or description. |
 
 ### REWE
@@ -109,11 +109,11 @@ your Home Assistant.
 | --- | --- | --- | --- |
 | Offers | `sensor` | number of offers this week | all |
 | Offers preview | `sensor` | number of offers next week | all |
-| Bonus offers | `sensor` | number of offers with a loyalty price or bonus | all except ALDI SÜD and Lidl |
-| Bonus offers preview | `sensor` | same for next week | all except ALDI SÜD and Lidl |
+| Bonus offers | `sensor` | number of offers with a loyalty price or bonus | all except ALDI and Lidl |
+| Bonus offers preview | `sensor` | same for next week | all except ALDI and Lidl |
 | Watch list *term* | `sensor` | lowest price in euros, otherwise `unknown` | all, per search term |
-| Leaflet | `image` | cover page of the leaflet | GLOBUS, REWE |
-| Leaflet preview | `image` | cover page for next week | GLOBUS, REWE |
+| Leaflet | `image` | cover page of the leaflet | ALDI Nord, ALDI SÜD, GLOBUS, Kaufland, Lidl, REWE |
+| Leaflet preview | `image` | cover page for next week | ALDI Nord, ALDI SÜD, GLOBUS, Kaufland, Lidl, REWE |
 | Store | `binary_sensor` | `on` = open, `off` = closed | EDEKA, Kaufland, REWE |
 | Product recalls | `sensor` | number of recalls | REWE |
 | Refresh now | `button` | fetches the offers immediately | all |

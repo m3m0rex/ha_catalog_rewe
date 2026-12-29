@@ -1,11 +1,13 @@
 """ALDI SÜD: Wochenangebote über die öffentliche Shop-API (asl.api.aldi-sued.de). Kein Zertifikat, kein Konto.
 
-Nur Angebote – kein Prospektbild, keine Öffnungszeiten, keine Rückrufe, keine Treue-Angebote.
+Den Prospekt verlinkt aldi-sued.de/prospekte je Kalenderwoche ("kw53-26-op-mp"); seine Seiten gibt es als JSON.
 """
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
+import json
+import re
 from typing import Any
 
 from aiohttp import ClientError, ClientTimeout
@@ -18,9 +20,14 @@ from ..offers import parse_price
 from .base import MarketProvider
 
 BASE_URL = "https://asl.api.aldi-sued.de/commerce"
+LEAFLETS_URL = "https://www.aldi-sued.de/prospekte"
+LEAFLET_URL = "https://prospekt.aldi-sued.de/{}/spreads.json"
+IMAGE_HOST = "https://view.publitas.com"
 USER_AGENT = f"HomeAssistant-smart_offers/{VERSION} (+https://github.com/m3m0rex/ha_smartoffers)"
 PAGE_LIMIT = 48  # erlaubt sind 12/16/24/30/32/48/60
 MAX_PAGES = 10
+
+_LEAFLET = re.compile(r"https://prospekt\.aldi-sued\.de/(kw(\d\d)-(\d\d)[\w-]*)")
 
 
 def iter_categories(tree: dict[str, Any]) -> list[dict[str, Any]]:
@@ -86,10 +93,30 @@ def aldi_offer(product: dict[str, Any]) -> dict[str, Any] | None:
     return offer
 
 
+def leaflet_slug(page: str, day: date) -> str | None:
+    """Kürzel des Prospekts für die Woche von ``day``."""
+    year, week, _ = day.isocalendar()
+    return next((m[1] for m in _LEAFLET.finditer(page) if (int(m[2]), int(m[3])) == (week, year % 100)), None)
+
+
+def spread_pages(spreads: Any) -> list[dict[str, str]]:
+    """Seiten eines Prospekts aus seinen Doppelseiten."""
+    pages = []
+    for spread in spreads if isinstance(spreads, list) else []:
+        for page in spread.get("pages") or []:
+            images = page.get("images") or {}
+            image = str(images.get("at1600") or images.get("at1200") or "")
+            thumbnail = str(images.get("at200") or image)
+            if image.startswith("/") and thumbnail.startswith("/"):
+                pages.append({"image": f"{IMAGE_HOST}{image}", "thumbnail": f"{IMAGE_HOST}{thumbnail}"})
+    return pages
+
+
 class AldiSuedProvider(MarketProvider):
     """ALDI SÜD."""
 
     key = PROVIDER_ALDI_SUED
+    has_leaflet = True
 
     async def async_setup(self) -> None:
         """Sitzung und Markt vorbereiten."""
@@ -114,6 +141,23 @@ class AldiSuedProvider(MarketProvider):
         if not isinstance(data, dict):
             raise CatalogError("Unerwarteter Aufbau der Antwort")
         return data
+
+    async def _text(self, url: str) -> str:
+        async with self._session.get(url, headers={"User-Agent": USER_AGENT}, timeout=ClientTimeout(total=30)) as resp:
+            resp.raise_for_status()
+            return await resp.text()
+
+    async def _leaflets(self, *days: date) -> list[list[dict[str, str]]]:
+        """Prospektseiten je Woche; ohne Prospekt bleiben die Angebote."""
+        result: list[list[dict[str, str]]] = [[] for _ in days]
+        try:
+            overview = await self._text(LEAFLETS_URL)
+            for index, day in enumerate(days):
+                if slug := leaflet_slug(overview, day):
+                    result[index] = spread_pages(json.loads(await self._text(LEAFLET_URL.format(slug))))
+        except (ClientError, TimeoutError, ValueError):
+            pass
+        return result
 
     async def async_fetch(self) -> dict[str, Any]:
         """Alle Wochenangebote holen."""
@@ -141,6 +185,20 @@ class AldiSuedProvider(MarketProvider):
         offers = list(found.values())
         for offer in offers:
             offer["valid_from"], offer["valid_until"] = start, end
-        current = {"available": bool(offers), "valid_from": start, "valid_until": end, "pages": [], "offers": offers}
-        empty = {"available": False, "valid_from": None, "valid_until": None, "pages": [], "offers": []}
-        return {"current": current, "next": empty, "market": {}, "recalls": []}
+        pages, next_pages = await self._leaflets(monday, monday + timedelta(days=7))
+        current = {
+            "available": bool(offers or pages),
+            "valid_from": start,
+            "valid_until": end,
+            "pages": pages,
+            "offers": offers,
+        }
+        # Für die nächste Woche gibt es nur den Prospekt, noch keine einzelnen Angebote
+        following = {
+            "available": bool(next_pages),
+            "valid_from": (monday + timedelta(days=7)).isoformat() if next_pages else None,
+            "valid_until": (monday + timedelta(days=12)).isoformat() if next_pages else None,
+            "pages": next_pages,
+            "offers": [],
+        }
+        return {"current": current, "next": following, "market": {}, "recalls": []}

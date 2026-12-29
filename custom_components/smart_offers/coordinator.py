@@ -42,12 +42,13 @@ class MarketCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def __init__(self, hass: HomeAssistant, entry: CatalogConfigEntry, provider: MarketProvider) -> None:
         """Koordinator anlegen."""
+        interval = timedelta(hours=entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL))
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=entry.title,
-            update_interval=timedelta(hours=entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL)),
+            update_interval=min(interval, provider.max_interval or interval),
         )
         self.provider = provider
         self._key = entry.unique_id or entry.entry_id

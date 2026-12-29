@@ -1,6 +1,6 @@
 """Lidl: Wochenangebote über den Schwarz-Prospektdienst (endpoints.leaflets.schwarz). Kein Zertifikat, kein Konto.
 
-Nur Angebote – kein Prospektbild, keine Öffnungszeiten, keine Rückrufe, keine Treue-Angebote.
+Angebote und Prospektseiten – keine Öffnungszeiten, keine Rückrufe, keine Treue-Angebote.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 from ..api import CatalogAccessDenied, CatalogError
 from ..const import PROVIDER_LIDL, VERSION
 from .base import MarketProvider
+from .schwarz import flyer_pages
 
 OVERVIEW_URL = "https://endpoints.leaflets.schwarz/v4/overview?client_locale=lidl%2Fde-DE&region_id=0&region_code=0"
 USER_AGENT = f"HomeAssistant-smart_offers/{VERSION} (+https://github.com/m3m0rex/ha_smartoffers)"
@@ -69,6 +70,7 @@ class LidlProvider(MarketProvider):
     """Lidl."""
 
     key = PROVIDER_LIDL
+    has_leaflet = True
 
     async def async_setup(self) -> None:
         """Sitzung vorbereiten."""
@@ -95,8 +97,10 @@ class LidlProvider(MarketProvider):
     async def _week(self, flyers: list[dict[str, str]]) -> dict[str, Any]:
         """Angebote mehrerer gleichzeitig gültiger Prospekte zu einer Woche zusammenführen."""
         found: dict[str, dict[str, Any]] = {}
+        leaflets: list[list[dict[str, str]]] = []
         for flyer in flyers:
             data = await self._get(flyer["url"])
+            leaflets.append(flyer_pages(data.get("flyer") or {}))
             products = ((data.get("flyer") or {}).get("products")) or {}
             for pid, product in products.items() if isinstance(products, dict) else enumerate(products):
                 offer = lidl_offer(product, flyer["start"], flyer["end"])
@@ -105,7 +109,15 @@ class LidlProvider(MarketProvider):
         offers = list(found.values())
         start = min((f["start"] for f in flyers), default=None)
         end = max((f["end"] for f in flyers), default=None)
-        return {"available": bool(offers), "valid_from": start, "valid_until": end, "pages": [], "offers": offers}
+        # Der Hauptprospekt zuerst, danach Beilagen
+        pages = [page for leaflet in sorted(leaflets, key=len, reverse=True) for page in leaflet]
+        return {
+            "available": bool(offers or pages),
+            "valid_from": start,
+            "valid_until": end,
+            "pages": pages,
+            "offers": offers,
+        }
 
     async def async_fetch(self) -> dict[str, Any]:
         """Aktuelle und nächste Woche aus den Prospekten."""

@@ -14,7 +14,7 @@
 
 </div>
 
-SmartOffers holt die Angebote von neun Händlern als Sensoren nach Home Assistant, alle im selben Datenformat. Die
+SmartOffers holt die Angebote von zehn Händlern als Sensoren nach Home Assistant, alle im selben Datenformat. Die
 mitgelieferte Karte zeigt Prospekte zum Blättern, durchsucht Angebote und setzt sie auf deine Einkaufsliste.
 
 ![Prospekt zum Blättern in der Karte](docs/images/card-leaflet.png)
@@ -38,18 +38,18 @@ mitgelieferte Karte zeigt Prospekte zum Blättern, durchsucht Angebote und setzt
 
 | Händler | Einrichtung | Prospekt | Nächste Woche | Öffnungszeiten | Vorteilspreise |
 | --- | --- | :---: | :---: | :---: | --- |
-| **ALDI SÜD** | sofort | – | – | – | – |
+| **ALDI Nord** | sofort | ✅ | ✅ | – | – |
+| **ALDI SÜD** | sofort | ✅ | nur Prospekt | – | – |
 | **denns BioMarkt** | sofort | – | ✅ | – | App |
 | **EDEKA** | Markt suchen | – | – | ✅ | App |
 | **GLOBUS** | Markthalle wählen | ✅ | ab Donnerstag | – | mein GLOBUS |
-| **Kaufland** | Filiale suchen | – | ✅ | ✅ | Kaufland Card |
-| **Lidl** | sofort | – | ✅ | – | – |
+| **Kaufland** | Filiale suchen | ✅ | ✅ | ✅ | Kaufland Card |
+| **Lidl** | sofort | ✅ | ✅ | – | – |
 | **NORMA** | sofort | – | ✅ | – | App |
 | **PENNY** | sofort | – | sobald veröffentlicht | – | App |
 | **REWE** | [Zertifikat nötig](#rewe) | ✅ | ✅ | ✅ | REWE Bonus |
 
 - **Sofort** heißt: bundesweite Angebote ohne Filialauswahl. Einzelne Filialen können abweichen.
-- **ALDI Nord** ist geplant.
 - **Netto Marken-Discount** lehnt Anfragen von Home Assistant ab und wird deshalb nicht unterstützt.
 
 ## Installation
@@ -79,7 +79,7 @@ ein eigener Eintrag mit eigenem Gerät. Von EDEKA, GLOBUS, Kaufland und REWE las
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
-| Abstand der Abfragen | 12 Stunden | 6 bis 24 Stunden |
+| Abstand der Abfragen | 12 Stunden | 6 bis 24 Stunden, bei ALDI Nord höchstens 12 |
 | Merkliste | leer | Je Suchbegriff entsteht ein Sensor mit dem günstigsten Preis. Alle Wörter eines Begriffs müssen im Produktnamen, in der Marke oder in der Beschreibung vorkommen. |
 
 ### REWE
@@ -109,11 +109,11 @@ Sie richten sich nach der Sprache von Home Assistant.
 | --- | --- | --- | --- |
 | Angebote | `sensor` | Anzahl der Angebote dieser Woche | allen |
 | Angebote Vorschau | `sensor` | Anzahl der Angebote der nächsten Woche | allen |
-| Bonus-Aktionen | `sensor` | Anzahl der Angebote mit Vorteilspreis oder Bonus | allen außer ALDI SÜD und Lidl |
-| Bonus-Aktionen Vorschau | `sensor` | wie oben, für die nächste Woche | allen außer ALDI SÜD und Lidl |
+| Bonus-Aktionen | `sensor` | Anzahl der Angebote mit Vorteilspreis oder Bonus | allen außer ALDI und Lidl |
+| Bonus-Aktionen Vorschau | `sensor` | wie oben, für die nächste Woche | allen außer ALDI und Lidl |
 | Merkliste *Begriff* | `sensor` | günstigster Preis in Euro, sonst `unknown` | allen, je Suchbegriff |
-| Prospekt | `image` | Titelseite des Prospekts | GLOBUS, REWE |
-| Prospekt Vorschau | `image` | Titelseite der nächsten Woche | GLOBUS, REWE |
+| Prospekt | `image` | Titelseite des Prospekts | ALDI Nord, ALDI SÜD, GLOBUS, Kaufland, Lidl, REWE |
+| Prospekt Vorschau | `image` | Titelseite der nächsten Woche | ALDI Nord, ALDI SÜD, GLOBUS, Kaufland, Lidl, REWE |
 | Markt | `binary_sensor` | `on` = geöffnet, `off` = geschlossen | EDEKA, Kaufland, REWE |
 | Produktrückrufe | `sensor` | Anzahl der Rückrufe | REWE |
 | Jetzt aktualisieren | `button` | ruft die Angebote sofort neu ab | allen |

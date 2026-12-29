@@ -463,3 +463,12 @@ def test_dennree_offer():
     app = dennree_offer({**item, "price": "", "priceb": "3,59", "priceApp": "2,99"}, date(2026, 12, 29))
     assert (app["price"], app["loyalty_price"]) == (3.59, 2.99) and "old_price" not in app
     assert dennree_offer({**item, "price": ""}, date(2026, 12, 29)) is None  # „20 % Rabatt auf …“
+
+
+def test_aldi_nord_week_span():
+    """Ein Dauerartikel aus dem Vorjahr darf die Woche nicht verschieben."""
+    from custom_components.smart_offers.providers.aldi_nord import week_span
+
+    starts = ["2026-01-07", "2027-01-04", "2027-01-04", "2027-01-06"]
+    assert week_span([{"valid_from": s} for s in starts]) == ("2027-01-04", "2027-01-09")
+    assert week_span([]) == (None, None)

@@ -7,6 +7,8 @@
 - Neuer Anbieter **EDEKA** (Angebote der laufenden Woche je Markt, App-Preise, Öffnungszeiten)
 - Neue Anbieter **NORMA** (mit Vorschau auf nächste Woche) und **denns BioMarkt**, beide mit App-Preisen und ohne Konto
 - Neuer Anbieter **GLOBUS** (Prospekt zum Blättern, Angebote je Markthalle, mein-GLOBUS-Preise); die nächste Woche erscheint ab Donnerstag
+- Neuer Anbieter **ALDI Nord** (Prospekt zum Blättern und Angebote beider Wochen)
+- Prospekt zum Blättern jetzt auch für **ALDI SÜD**, **Lidl** und **Kaufland**
 - Karte: App- und Kartenpreise erscheinen als „2,99 € mit App“ bzw. „mit Card“ statt als Bonus
 
 ## [0.2.0]

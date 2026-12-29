@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from ..const import CONF_PROVIDER, PROVIDER_REWE
 from .aldi import AldiSuedProvider
+from .aldi_nord import AldiNordProvider
 from .base import MarketProvider
 from .dennree import DennreeProvider
 from .edeka import EdekaProvider
@@ -22,6 +23,7 @@ _PROVIDERS: dict[str, type[MarketProvider]] = {
     for p in (
         ReweProvider,
         AldiSuedProvider,
+        AldiNordProvider,
         LidlProvider,
         PennyProvider,
         KauflandProvider,
