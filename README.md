@@ -1,23 +1,43 @@
 **Deutsch** · [English](README.en.md)
 
+<div align="center">
+
+<img src="custom_components/smart_offers/brand/icon.png" alt="SmartOffers" width="110">
+
 # SmartOffers
 
-Supermarkt-Prospekte, Angebote und Treue-Vorteile in Home Assistant – mit eigener Lovelace-Karte zum Blättern. Ein Baustein je Supermarkt, alle über dieselbe Karte und dasselbe Datenformat.
+**Supermarkt-Angebote, Prospekte und Vorteilspreise in Home Assistant**
 
-> **Inoffiziell.** Kein Produkt der genannten Händler, weder unterstützt noch geprüft. Alle Marken gehören ihren Inhabern.
-> Die Schnittstellen sind nicht öffentlich dokumentiert und können sich jederzeit ändern. Ob die Nutzung mit den
-> Bedingungen des jeweiligen Händlers vereinbar ist, musst du selbst prüfen.
+[![HACS](https://img.shields.io/badge/HACS-Benutzerdefiniert-41BDF5.svg)](https://hacs.xyz)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-18BCF2.svg)](https://www.home-assistant.io)
+[![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green.svg)](LICENSE)
+
+</div>
+
+SmartOffers holt die Angebote von neun Händlern als Sensoren nach Home Assistant, alle im selben Datenformat. Die
+mitgelieferte Karte zeigt Prospekte zum Blättern, durchsucht Angebote und setzt sie auf deine Einkaufsliste.
 
 ![Prospekt zum Blättern in der Karte](docs/images/card-leaflet.png)
 
 <sub>Screenshots aus Home Assistant. Märkte, Produkte und Bilder sind Beispieldaten.</sub>
 
-## Unterstützte Märkte
+## Inhalt
 
-Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle liefern dasselbe Format, sodass Karte und [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) sie ohne Anpassung lesen.
+- [Unterstützte Händler](#unterstützte-händler)
+- [Installation](#installation)
+- [Einrichtung](#einrichtung)
+- [Entitäten](#entitäten)
+- [Datenfelder eines Angebots](#datenfelder-eines-angebots)
+- [Karte](#karte)
+- [Beispiele](#beispiele)
+- [Fehlerbehebung](#fehlerbehebung)
+- [Datenschutz](#datenschutz)
+- [Rechtliches](#rechtliches)
 
-| Markt | Einrichten | Prospekt | Nächste Woche | Öffnungszeiten | Vorteilspreise |
-| --- | --- | --- | --- | --- | --- |
+## Unterstützte Händler
+
+| Händler | Einrichtung | Prospekt | Nächste Woche | Öffnungszeiten | Vorteilspreise |
+| --- | --- | :---: | :---: | :---: | --- |
 | **ALDI SÜD** | sofort | – | – | – | – |
 | **denns BioMarkt** | sofort | – | ✅ | – | App |
 | **EDEKA** | Markt suchen | – | – | ✅ | App |
@@ -26,123 +46,255 @@ Jeder Markt ist ein eigener Baustein. Weitere kommen nach und nach dazu – alle
 | **Lidl** | sofort | – | ✅ | – | – |
 | **NORMA** | sofort | – | ✅ | – | App |
 | **PENNY** | sofort | – | sobald veröffentlicht | – | App |
-| **REWE** | [Zertifikat nötig](#einrichten-rewe) | ✅ | ✅ | ✅ | REWE Bonus |
+| **REWE** | [Zertifikat nötig](#rewe) | ✅ | ✅ | ✅ | REWE Bonus |
 
-Bei „sofort“ gelten die bundesweiten Angebote, einzelne Filialen können abweichen. Geplant ist ALDI Nord. Netto
-Marken-Discount lehnt Anfragen von Home Assistant ab und ist deshalb nicht dabei.
-
-## So funktioniert's
-
-Pro Markt entstehen Sensoren mit den Angeboten dieser und der nächsten Woche, dazu je nach Markt der Prospekt, die Öffnungszeiten und die Vorteilspreise. Ein Konto brauchst du nirgends, nur REWE verlangt ein Zugangszertifikat.
+- **Sofort** heißt: bundesweite Angebote ohne Filialauswahl. Einzelne Filialen können abweichen.
+- **ALDI Nord** ist geplant.
+- **Netto Marken-Discount** lehnt Anfragen von Home Assistant ab und wird deshalb nicht unterstützt.
 
 ## Installation
 
+**Voraussetzung:** Home Assistant 2026.10 oder neuer
+
+### HACS (empfohlen)
+
+[![Repository in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=m3m0rex&repository=ha_smartoffers&category=integration)
+
 1. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/m3m0rex/ha_smartoffers`, Typ **Integration**
-2. **SmartOffers** herunterladen und Home Assistant neu starten
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → SmartOffers**
+2. **SmartOffers** herunterladen
+3. Home Assistant neu starten
 
-Benötigt Home Assistant 2026.10 oder neuer.
+### Manuell
 
-## Einrichten: REWE
+Den Ordner `custom_components/smart_offers` nach `config/custom_components/` kopieren und Home Assistant neu starten.
 
-Prospekt und Bonus sind unabhängig voneinander – du kannst auch nur eins einrichten.
+## Einrichtung
 
-### Prospekt und Angebote
+[![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=smart_offers)
+
+**Einstellungen → Geräte & Dienste → Integration hinzufügen → SmartOffers**, dann den Händler wählen. Jeder Markt wird
+ein eigener Eintrag mit eigenem Gerät. Von EDEKA, GLOBUS, Kaufland und REWE lassen sich mehrere Märkte anlegen.
+
+### Optionen je Markt
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| Abstand der Abfragen | 12 Stunden | 6 bis 24 Stunden |
+| Merkliste | leer | Je Suchbegriff entsteht ein Sensor mit dem günstigsten Preis. Alle Wörter eines Begriffs müssen im Produktnamen, in der Marke oder in der Beschreibung vorkommen. |
+
+### REWE
 
 Die REWE-Schnittstelle antwortet nur, wenn die Anfrage ein Client-Zertifikat vorlegt. **Es ist hier nicht enthalten, du
-musst es selbst bereitstellen**: ein Zertifikat und der zugehörige private Schlüssel als PEM-Dateien, ohne Passwort.
-Danach suchst du den Markt nach Postleitzahl, Ort oder Straße.
-
-Unter **Konfigurieren**: Abstand der Abfragen (6–24 Stunden, Standard 12) und eine Merkliste – je Begriff ein Sensor mit
-dem günstigsten Preis.
+musst es selbst bereitstellen:** Zertifikat und zugehöriger privater Schlüssel als PEM-Dateien, ohne Passwort. Danach
+suchst du deinen Markt nach Postleitzahl, Ort oder Straße.
 
 ### REWE Bonus
 
-Braucht kein Zertifikat und keine Anmeldung. Lege deine eBons (PDF) in `config/smart_offers/ebons` oder lade sie in der
-Karte hoch (nur Administratoren). Daraus liest die Integration Guthaben, gesammelten Bonus und genutzte Coupons. Der
-Ordner wird alle 30 Minuten geprüft.
+REWE Bonus ist ein eigener Eintrag und braucht weder Zertifikat noch Anmeldung. Die Integration liest Guthaben,
+gesammelten Bonus und genutzte Coupons aus deinen eBons (PDF).
 
-> Verfügbare Coupons sehen oder aktivieren ist nicht möglich – die gibt REWE nur an die eigene App heraus. Das Guthaben
-> hat den Stand deines letzten eBons.
+- PDFs in den Ordner `config/smart_offers/ebons` legen oder als Administrator in der Karte hochladen
+- Der Ordner wird alle 30 Minuten geprüft und lässt sich in den Optionen ändern
+- Das Guthaben hat den Stand deines letzten eBons
+- Verfügbare Coupons anzeigen oder aktivieren geht nicht, die gibt REWE nur an die eigene App heraus
 
-## Entitäten (je Markt)
+## Entitäten
 
-| Entität | Zustand | Wichtige Attribute |
+Die Entitäts-IDs setzen sich aus dem Namen des Markts und der Entität zusammen, zum Beispiel `sensor.penny_angebote`.
+Sie richten sich nach der Sprache von Home Assistant.
+
+### Je Markt
+
+| Entität | Typ | Zustand | Verfügbar bei |
+| --- | --- | --- | --- |
+| Angebote | `sensor` | Anzahl der Angebote dieser Woche | allen |
+| Angebote Vorschau | `sensor` | Anzahl der Angebote der nächsten Woche | allen |
+| Bonus-Aktionen | `sensor` | Anzahl der Angebote mit Vorteilspreis oder Bonus | allen außer ALDI SÜD und Lidl |
+| Bonus-Aktionen Vorschau | `sensor` | wie oben, für die nächste Woche | allen außer ALDI SÜD und Lidl |
+| Merkliste *Begriff* | `sensor` | günstigster Preis in Euro, sonst `unknown` | allen, je Suchbegriff |
+| Prospekt | `image` | Titelseite des Prospekts | GLOBUS, REWE |
+| Prospekt Vorschau | `image` | Titelseite der nächsten Woche | GLOBUS, REWE |
+| Markt | `binary_sensor` | `on` = geöffnet, `off` = geschlossen | EDEKA, Kaufland, REWE |
+| Produktrückrufe | `sensor` | Anzahl der Rückrufe | REWE |
+| Jetzt aktualisieren | `button` | ruft die Angebote sofort neu ab | allen |
+
+Bietet ein Händler keine Vorschau an, steht der Vorschau-Sensor auf `0`.
+
+### Attribute
+
+**Angebote, Bonus-Aktionen** (jeweils auch Vorschau)
+
+| Attribut | Typ | Beschreibung |
 | --- | --- | --- |
-| Angebote, Angebote Vorschau | Anzahl | `discounts`, `valid_from`, `valid_until` |
-| Bonus-Aktionen, Bonus-Aktionen Vorschau | Anzahl | wie oben, nur Angebote mit Bonus |
-| Merkliste … | günstigster Preis | `on_offer`, `on_offer_next_week`, `matches`, `matches_preview` |
-| Markt | geöffnet / geschlossen | `opening_hours` |
-| Prospekt, Prospekt Vorschau (Bild) | Titelseite | `pages` |
-| Produktrückrufe | Anzahl | `recalls` |
-| Guthaben | Euro | `as_of` |
-| Gesammelt diesen Monat | Euro | `purchases`, `spent`, `coupons_used`, `coupon_bonus` |
-| Letzter Einkauf | Euro | `date`, `bonus_earned`, `bonus_actions`, `coupons` |
+| `discounts` | Liste | Angebote, siehe [Datenfelder](#datenfelder-eines-angebots) |
+| `valid_from` | Datum | erster Gültigkeitstag, z. B. `2026-12-28` |
+| `valid_until` | Datum | letzter Gültigkeitstag |
+| `last_fetched` | Zeitpunkt | letzter erfolgreicher Abruf (UTC) |
 
-Felder je Angebot in `discounts`: `product`, `price`, `base_price`, `category`, `picture_link`, `valid_from`,
-`valid_until`, dazu falls vorhanden `brand`, `old_price`, `loyalty_price`, `loyalty_name`,
-`loyalty_bonus_value` und `loyalty_bonus_type`. Diese Felder
-erkennt auch [SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card).
+**Merkliste**
+
+| Attribut | Typ | Beschreibung |
+| --- | --- | --- |
+| `on_offer` | Wahrheitswert | diese Woche im Angebot |
+| `on_offer_next_week` | Wahrheitswert | nächste Woche im Angebot |
+| `matches` | Liste | passende Angebote dieser Woche |
+| `matches_preview` | Liste | passende Angebote der nächsten Woche |
+
+**Prospekt, Markt, Produktrückrufe**
+
+| Entität | Attribut | Typ | Beschreibung |
+| --- | --- | --- | --- |
+| Prospekt | `pages` | Liste | Bildadressen aller Seiten |
+| Prospekt | `valid_from`, `valid_until` | Datum | Gültigkeit |
+| Markt | `opening_hours` | Zuordnung | Tag → Zeit, z. B. `Mo: 07:00 - 22:00`; Feiertage als `31.12.` |
+| Produktrückrufe | `recalls` | Liste | je Rückruf `product`, `reason`, `url` |
+
+### REWE Bonus
+
+| Entität | Zustand | Attribute |
+| --- | --- | --- |
+| Guthaben | Bonus-Guthaben in Euro | `as_of`: Zeitpunkt des letzten eBons |
+| Gesammelt diesen Monat | gesammelter Bonus in Euro | `purchases`: Einkäufe<br>`spent`: Ausgaben<br>`coupons_used`: genutzte Coupons<br>`coupon_bonus`: Bonus daraus |
+| Letzter Einkauf | Summe in Euro | `date`: Zeitpunkt<br>`bonus_earned`: gesammelter Bonus<br>`bonus_actions`: davon aus Aktionen<br>`coupons`: Liste mit `title` und `value` |
+
+## Datenfelder eines Angebots
+
+Jeder Eintrag in `discounts`, `matches` und `matches_preview` hat dieselben Felder, unabhängig vom Händler.
+
+| Feld | Typ | Immer dabei | Beschreibung |
+| --- | --- | :---: | --- |
+| `product` | Text | ✅ | Produktname, meist mit Marke |
+| `price` | Zahl | ✅ | Angebotspreis in Euro ohne Vorteilsprogramm; bei REWE auch `null` |
+| `base_price` | Text | ✅ | Menge, Beschreibung und Grundpreis; kann leer sein |
+| `category` | Text | ✅ | Warengruppe oder Aktion des Händlers |
+| `picture_link` | Text | ✅ | Bildadresse; `null`, wenn es kein Bild gibt (z. B. bei GLOBUS) |
+| `valid_from` | Datum | ✅ | erster Gültigkeitstag |
+| `valid_until` | Datum | ✅ | letzter Gültigkeitstag |
+| `brand` | Text | – | Marke |
+| `old_price` | Zahl | – | Streichpreis oder UVP in Euro |
+| `loyalty_price` | Zahl | – | Preis mit App oder Kundenkarte in Euro |
+| `loyalty_name` | Text | – | Vorteilsprogramm: `App`, `Card` oder `mein GLOBUS` |
+| `loyalty_bonus_value` | Zahl | – | Vorteil gegenüber `price`, bei REWE die Bonus-Gutschrift |
+| `loyalty_bonus_type` | Text | – | Einheit von `loyalty_bonus_value`, in der Regel `cent` |
+
+<details>
+<summary><b>Beispiel</b></summary>
+
+```yaml
+product: Musterhof Kräuterbutter
+price: 1.29
+base_price: je 100 g (1 kg = 12.90)
+category: Molkereiprodukte
+picture_link: https://example.com/kraeuterbutter.png
+valid_from: "2026-12-28"
+valid_until: "2027-01-02"
+brand: Musterhof
+old_price: 2.19
+loyalty_price: 0.99
+loyalty_name: Card
+loyalty_bonus_value: 30
+loyalty_bonus_type: cent
+```
+
+</details>
 
 ## Karte
 
-Die Karte kommt mit der Integration und wird automatisch geladen: Dashboard bearbeiten → **Karte hinzufügen** →
-**Supermarkt-Prospekt**. Oben wählst du den Markt, darunter blätterst du den Prospekt (Wischen, Pfeiltasten, Knöpfe,
-Vorschaubilder) oder durchsuchst die Angebote.
-
-Neben dem Prospekt gibt es zwei weitere Bereiche:
+Die Karte kommt mit der Integration und lädt sich selbst, eine Dashboard-Ressource ist nicht nötig: Dashboard bearbeiten
+→ **Karte hinzufügen** → **Supermarkt-Prospekt**. Alle Optionen gibt es auch im grafischen Editor.
 
 | Angebote | Bonus |
 | --- | --- |
 | ![Angebote mit Vorteilspreisen](docs/images/card-offers.png) | ![Bonus: Guthaben und Einkäufe](docs/images/card-bonus.png) |
 
-```yaml
-type: custom:smart-offers-card
-```
-
-| Option | Standard | Bedeutung |
+| Option | Standard | Beschreibung |
 | --- | --- | --- |
+| `type` | erforderlich | `custom:smart-offers-card` |
 | `title` | – | Überschrift |
-| `entry` | – | Nur dieser Markt (im Editor auswählbar); leer = Auswahl in der Karte |
+| `entry` | alle Märkte | nur diesen Markt zeigen (im Editor auswählbar), sonst Auswahl in der Karte |
 | `views` | alle | Bereiche: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | Woche beim Öffnen: `current` oder `next` |
-| `add_to` | – | To-do-Liste; dann erscheint je Angebot ein **＋**, Antippen setzt es auf die Liste |
-
-**Angebote direkt auf die Einkaufsliste:**
+| `add_to` | – | To-do-Liste; jedes Angebot bekommt dann ein **＋**, das es auf die Liste setzt |
 
 ```yaml
 type: custom:smart-offers-card
+title: Angebote
 views:
   - offers
-add_to: todo.einkauf
+add_to: todo.einkaufsliste
 ```
 
-## Mit SmartDiscounts
+## Beispiele
 
-[SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) erkennt die Sensoren mit `auto` von selbst – über
-alle Märkte hinweg, ohne Feld-Zuordnung:
+### Benachrichtigung, sobald etwas im Angebot ist
+
+Voraussetzung: Der Begriff „Butter“ steht in der Merkliste von PENNY.
+
+```yaml
+alias: Butter im Angebot
+triggers:
+  - trigger: template
+    value_template: "{{ state_attr('sensor.penny_merkliste_butter', 'on_offer') }}"
+actions:
+  - action: notify.notify
+    data:
+      title: Butter im Angebot
+      message: >
+        {% set angebot = state_attr('sensor.penny_merkliste_butter', 'matches') | first %}
+        {{ angebot.product }} für {{ angebot.price }} €, gültig bis {{ angebot.valid_until }}
+```
+
+### Alle App-Preise als Liste
+
+```yaml
+type: markdown
+title: PENNY mit App
+content: >
+  {% for o in state_attr('sensor.penny_bonus_aktionen', 'discounts') | sort(attribute='product') %}
+
+  - **{{ o.product }}**: {{ o.loyalty_price }} € statt {{ o.price }} €
+
+  {% endfor %}
+```
+
+### Zusammen mit SmartDiscounts
+
+[SmartDiscounts](https://github.com/m3m0rex/ha_smartdiscounts-card) erkennt die Sensoren aller Märkte mit `auto` von
+selbst, eine Feld-Zuordnung ist nicht nötig.
 
 ```yaml
 type: custom:smartdiscounts-card
-list: todo.einkauf
+list: todo.einkaufsliste
 sources:
   - auto
 add_to: todo.angebote
 ```
 
+## Fehlerbehebung
+
+| Problem | Ursache und Lösung |
+| --- | --- |
+| Hinweis „Anfragen werden abgelehnt“ unter **Reparaturen** | Der Händler hat mit HTTP 401, 403 oder 429 geantwortet. Die Integration wartet 6 Stunden, danach jeweils doppelt so lange (höchstens 48). Gespeicherte Angebote bleiben sichtbar, solange sie gelten. |
+| EDEKA-Markt fehlt in der Suche | Es erscheinen nur Märkte mit Online-Angeboten. Am besten nach dem Ort suchen, eine Postleitzahl muss genau die des Markts sein. |
+| Vorschau steht auf `0` | Der Händler hat die nächste Woche noch nicht veröffentlicht oder bietet keine Vorschau an. |
+| Karte zeigt nach einem Update den alten Stand | Browser-Cache leeren oder die App neu starten. |
+
+Für Fehlerberichte hilft die Diagnose-Datei: **Einstellungen → Geräte & Dienste → SmartOffers → ⋮ → Diagnose
+herunterladen**.
+
 ## Datenschutz
 
-- Anfragen gehen nur an den jeweiligen Händler. Der Browser lädt Prospekt- und Produktbilder direkt von dessen Servern.
-- eBons werden nur lokal gelesen. Über die Karte hochgeladene PDFs werden nicht aufbewahrt, nur das ausgewertete Ergebnis.
+- Anfragen gehen nur an den jeweiligen Händler. Prospekt- und Produktbilder lädt dein Browser direkt von dessen Servern.
+- eBons werden nur lokal gelesen. In der Karte hochgeladene PDFs werden nicht aufbewahrt, nur das ausgewertete Ergebnis.
 - Einzelne Einkäufe zeigt die Karte nur Administratoren. **Die Bonus-Sensoren sehen dagegen alle Benutzer.**
-- Zertifikate und Auswertungen liegen unter `config/.storage/smart_offers/` und werden beim Entfernen gelöscht.
+- Zertifikate und Auswertungen liegen unter `config/.storage/smart_offers/`, sind Teil der Home-Assistant-Backups und
+  werden beim Entfernen gelöscht.
+- Die Integration gibt sich nicht als App oder Browser aus und umgeht keine Sperren.
 
-## Wenn ein Händler ablehnt
+## Rechtliches
 
-Bei einer Ablehnung (HTTP 401, 403 oder 429) erscheint ein Hinweis unter **Reparaturen**, und die Integration wartet
-mindestens 6 Stunden, danach jeweils doppelt so lange (höchstens 48). Der gespeicherte Prospekt bleibt sichtbar, solange
-er gilt. Die Integration gibt sich nicht als App oder Browser aus und umgeht keine Sperren.
+SmartOffers ist ein inoffizielles Projekt und wird von keinem der genannten Händler unterstützt oder geprüft. Alle Marken
+gehören ihren Inhabern. Die genutzten Schnittstellen sind nicht öffentlich dokumentiert und können sich jederzeit ändern.
+Ob die Nutzung mit den Bedingungen des jeweiligen Händlers vereinbar ist, musst du selbst prüfen. Alle Preise ohne Gewähr.
 
-## Lizenz
-
-[MIT](LICENSE)
+Veröffentlicht unter der [MIT-Lizenz](LICENSE).

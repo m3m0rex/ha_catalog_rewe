@@ -137,8 +137,8 @@
   },
   "issues": {
     "access_denied": {
-      "title": "REWE rejects requests for {market}",
-      "description": "Either the client certificate is no longer valid or REWE blocks access. The stored leaflet stays visible while it is valid. The next attempt follows automatically after at least 6 hours.\n\nYou can provide a new certificate via “Reconfigure” on the store."
+      "title": "{market}: requests are being rejected",
+      "description": "The retailer currently rejects requests from Home Assistant. The stored offers stay visible while they are valid. The next attempt follows automatically after at least 6 hours.\n\nREWE only: the client certificate may no longer be valid. You can provide a new one via “Reconfigure” on the store."
     }
   },
   "entity": {

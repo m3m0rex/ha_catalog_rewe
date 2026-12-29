@@ -137,8 +137,8 @@
   },
   "issues": {
     "access_denied": {
-      "title": "REWE lehnt Anfragen für {market} ab",
-      "description": "Entweder ist das Client-Zertifikat nicht mehr gültig oder REWE sperrt den Zugriff. Solange der gespeicherte Prospekt gilt, bleibt er sichtbar. Der nächste Versuch folgt automatisch nach mindestens 6 Stunden.\n\nEin neues Zertifikat hinterlegst du über „Neu konfigurieren“ beim Markt."
+      "title": "{market}: Anfragen werden abgelehnt",
+      "description": "Der Händler lehnt die Anfragen von Home Assistant zurzeit ab. Solange die gespeicherten Angebote gelten, bleiben sie sichtbar. Der nächste Versuch folgt automatisch nach mindestens 6 Stunden.\n\nNur bei REWE: Vielleicht ist das Client-Zertifikat nicht mehr gültig. Ein neues hinterlegst du über „Neu konfigurieren“ beim Markt."
     }
   },
   "entity": {
