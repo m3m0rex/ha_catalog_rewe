@@ -132,11 +132,13 @@ class BonusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.folder = Path(hass.config.path(entry.options.get(CONF_FOLDER, DEFAULT_FOLDER)))
         self._store = bonus_store(hass, entry.entry_id)
         self._receipts: dict[str, dict[str, Any]] = {}
+        self._balance: dict[str, Any] | None = None
         self._seen: dict[str, list[int]] = {}
 
     async def _async_setup(self) -> None:
         if stored := await self._store.async_load():
             self._receipts, self._seen = stored["receipts"], stored["seen"]
+            self._balance = stored.get("balance")
 
     def _scan(self) -> tuple[list[dict[str, Any]], dict[str, list[int]]]:
         """Neue oder geänderte PDFs lesen (Executor)."""
@@ -175,13 +177,25 @@ class BonusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_set_updated_data(self._summary())
         return receipt
 
+    async def async_delete(self, receipt_id: str | None) -> None:
+        """Einen oder alle Einkäufe löschen. Das letzte Guthaben bleibt, PDFs im Ordner werden nicht angefasst."""
+        self._balance = self._summary()["balance"]
+        if receipt_id is None:
+            self._receipts.clear()
+        else:
+            self._receipts.pop(receipt_id, None)
+        await self._save()
+        self.async_set_updated_data(self._summary())
+
     async def _save(self) -> None:
-        await self._store.async_save({"receipts": self._receipts, "seen": self._seen})
+        await self._store.async_save({"receipts": self._receipts, "seen": self._seen, "balance": self._balance})
 
     def _summary(self) -> dict[str, Any]:
         receipts = sorted(self._receipts.values(), key=lambda r: r["date"], reverse=True)
-        with_balance = next((r for r in receipts if r["balance"] is not None), None)
-        return {"receipts": receipts, "balance": with_balance}
+        balances = [{"balance": r["balance"], "date": r["date"]} for r in receipts if r["balance"] is not None]
+        if self._balance:
+            balances.append(self._balance)
+        return {"receipts": receipts, "balance": max(balances, key=lambda b: b["date"], default=None)}
 
 
 def market_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:

@@ -100,6 +100,8 @@ gesammelten Bonus und genutzte Coupons aus deinen eBons (PDF).
 - PDFs in den Ordner `config/smart_offers/ebons` legen oder als Administrator in der Karte hochladen
 - Der Ordner wird alle 30 Minuten geprüft und lässt sich in den Optionen ändern
 - Das Guthaben hat den Stand deines letzten eBons
+- Administratoren können Einkäufe in der Karte einzeln oder alle löschen. Das Guthaben bleibt, die Monatswerte sinken
+  entsprechend, und PDFs im Ordner bleiben liegen
 - Verfügbare Coupons anzeigen oder aktivieren geht nicht, die gibt REWE nur an die eigene App heraus
 
 ## Entitäten

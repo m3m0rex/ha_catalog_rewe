@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.0] – 2026-12-30
+
+- REWE Bonus: Einkäufe lassen sich in der Karte einzeln oder alle löschen; das Guthaben bleibt erhalten
+- Karte: Nach dem Hochladen von eBons bleibt der Reiter „Bonus“ geöffnet, auch wenn Home Assistant die Karte neu aufbaut
+
 ## [1.0.1] – 2026-12-30
 
 - Karte: Das Suchfeld verliert beim Tippen nicht mehr den Fokus; auch die Scrollposition bleibt beim Aktualisieren erhalten

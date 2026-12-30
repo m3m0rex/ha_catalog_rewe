@@ -7,6 +7,7 @@ const TEXTS = {
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
     setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „SmartOffers“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
+    del: "Einkauf löschen", del_all: "Alle Einkäufe löschen", del_sure: "Wirklich löschen?", del_hint: "Das Guthaben bleibt erhalten.", del_failed: "Löschen fehlgeschlagen",
     earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", loyalty_label: "{v} mit {name}", cfg_title: "Überschrift", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
     not_an_ebon: "kein lesbarer REWE-eBon", too_large: "zu groß", other: "Fehler beim Hochladen", market: "Markt",
     all_markets: "Alle Märkte", more: "Weitere anzeigen ({n})", zoom: "{page} vergrößern", close: "Schließen", old_price: "vorher {v}",
@@ -23,6 +24,7 @@ const TEXTS = {
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
     setup: "Settings → Devices & services → Add integration → “SmartOffers”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
+    del: "Delete purchase", del_all: "Delete all purchases", del_sure: "Really delete?", del_hint: "The balance is kept.", del_failed: "Deleting failed",
     earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", loyalty_label: "{v} with {name}", cfg_title: "Title", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
     not_an_ebon: "not a readable REWE eBon", too_large: "too large", other: "upload failed", market: "Store",
     all_markets: "All stores", more: "Show more ({n})", zoom: "Enlarge {page}", close: "Close", old_price: "was {v}",
@@ -114,6 +116,8 @@ h2 { font-size:18px; font-weight:500; margin:24px 0 8px; }
 details.card { margin-bottom:8px; }
 summary { display:flex; flex-wrap:wrap; gap:4px 12px; cursor:pointer; min-height:28px; align-items:center; }
 summary b { margin-left:auto; }
+.del { border:1px solid var(--divider-color,#ddd); margin-top:8px; }
+.del.sure { background:var(--error-color,#c62828); border-color:transparent; color:#fff; }
 .row { display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
 `;
 
@@ -143,6 +147,16 @@ const h = (tag, props = {}, ...kids) => {
 const safeUrl = (url) => (typeof url === "string" && url.startsWith("https://") ? url : null);
 const picture = (url, alt, extra = {}) => h("img", { src: safeUrl(url), alt, loading: "lazy", referrerpolicy: "no-referrer", ...extra });
 
+// Home Assistant baut Karten nach einem Verbindungsabbruch neu auf, am Handy oft schon durch die Dateiauswahl.
+// Damit man dabei nicht wieder auf dem ersten Reiter landet, merkt sich der Browser die Stelle eine Weile.
+const PLACES = "smart-offers-card", KEEP = 30 * 60 * 1000;
+const places = () => {
+  try {
+    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(PLACES)) || {}).filter(([, p]) => Date.now() - p.at < KEEP));
+  } catch (err) { return {}; }
+};
+const CARDS = new Set();
+
 class SmartOffersCard extends HTMLElement {
   constructor() {
     super();
@@ -154,6 +168,7 @@ class SmartOffersCard extends HTMLElement {
     this._zoom = h("dialog", { onclose: () => { this._zoomPage = null; } });
     this.shadowRoot.append(h("style", {}, CSS), this._root, this._zoom);
     this._added = {};
+    this._open = new Set();
     this._wide = false;
     this._resize = new ResizeObserver(([entry]) => {
       const wide = entry.contentRect.width >= 700;
@@ -215,6 +230,9 @@ class SmartOffersCard extends HTMLElement {
     if (!this._views.includes(this._s.tab)) this._s.tab = this._views[0];
     this._s.week = config.week === "next" ? 1 : 0;
     Object.assign(this._s, { market: config.search_all ? "all" : 0, sort: config.sort || "default", limit: 0 });
+    this._key = location.pathname + JSON.stringify(config);
+    const place = places()[this._key];
+    if (place && this._views.includes(place.state.tab)) { Object.assign(this._s, place.state); this._status = place.status; }
     this._render();
   }
 
@@ -231,9 +249,9 @@ class SmartOffersCard extends HTMLElement {
     this._load();
   }
 
-  connectedCallback() { this._resize.observe(this); }
+  connectedCallback() { this._resize.observe(this); CARDS.add(this); }
 
-  disconnectedCallback() { this._resize.disconnect(); }
+  disconnectedCallback() { this._resize.disconnect(); CARDS.delete(this); }
 
   get _markets() {
     const { markets } = this._data;
@@ -254,12 +272,16 @@ class SmartOffersCard extends HTMLElement {
       this._error = false;
       if (this._s.market >= this._markets.length) this._s.market = 0;
     } catch (err) {
-      this._error = true;
+      this._error = !this._data; // vorhandene Daten bei einer kurzen Störung stehen lassen
     }
     this._render();
   }
 
-  _set(patch) { Object.assign(this._s, patch); this._render(); }
+  _set(patch) { Object.assign(this._s, patch); this._confirm = null; this._remember(); this._render(); }
+
+  _remember() {
+    try { localStorage.setItem(PLACES, JSON.stringify({ ...places(), [this._key]: { at: Date.now(), state: this._s, status: this._status } })); } catch (err) { /* ohne Speicher geht es auch */ }
+  }
 
   // „Alle Märkte“ gibt es nur bei den Angeboten; der Prospekt zeigt dann den ersten Markt
   get _all() { return this._s.market === "all" && this._s.tab === "offers" && this._markets.length > 1; }
@@ -378,6 +400,7 @@ class SmartOffersCard extends HTMLElement {
   // Beim Tippen nur die Treffer erneuern; das Suchfeld bleibt unberührt (Bildschirmtastatur, Wortvorschläge)
   _search(query) {
     Object.assign(this._s, { query, limit: 0 });
+    this._remember();
     this.shadowRoot.querySelector(".results")?.replaceWith(this._offersView(this._week).at(-1));
   }
 
@@ -442,15 +465,38 @@ class SmartOffersCard extends HTMLElement {
         h("div", {}, this._t("balance")),
         b.balance != null ? h("div", { class: "big" }, this._money(b.balance)) : null,
         h("div", { class: "muted" }, b.balance != null ? this._t("as_of", { date: this._day(b.as_of) }) : this._t("no_balance")),
-        h("label", { class: "upload" }, this._t("upload"), h("input", { type: "file", accept: "application/pdf,.pdf", multiple: true, onchange: (ev) => this._upload([...ev.target.files]) })),
+        h("label", { class: "upload" }, this._t("upload"), h("input", { type: "file", accept: "application/pdf,.pdf", multiple: true, onclick: () => this._remember(), onchange: (ev) => this._upload([...ev.target.files]) })),
         h("div", { role: "status" }, this._status || "")),
       b.receipts.length ? h("h2", {}, this._t("receipts")) : null,
-      h("div", { class: "scroll" }, b.receipts.map((r) => h("details", { class: "card" },
+      h("div", { class: "scroll" }, b.receipts.map((r) => h("details", { class: "card", open: this._open.has(r.id), ontoggle: (ev) => this._open[ev.target.open ? "add" : "delete"](r.id) },
         h("summary", {}, this._day(r.date), r.bonus_earned > 0 && h("span", { class: "badge" }, this._t("earned", { v: this._money(r.bonus_earned) })), h("b", {}, this._money(r.total))),
         r.coupons.length ? h("h2", {}, this._t("coupons")) : null,
         r.coupons.map((c) => h("div", { class: "row" }, h("span", {}, c.title), h("span", {}, this._money(c.value)))),
         r.coupons.length ? h("hr") : null,
-        r.items.map((i) => h("div", { class: "row" }, h("span", {}, i.name), h("span", {}, this._money(i.price)))))))];
+        r.items.map((i) => h("div", { class: "row" }, h("span", {}, i.name), h("span", {}, this._money(i.price)))),
+        this._delButton(r.id, "del")))),
+      b.receipts.length ? h("div", {}, this._delButton(null, "del_all"), " ", h("span", { class: "muted" }, this._t("del_hint"))) : null];
+  }
+
+  // Erst der zweite Tipp löscht
+  _delButton(id, label) {
+    const sure = this._confirm?.id === id;
+    return h("button", { class: `del${sure ? " sure" : ""}`, "data-key": `del-${id}`, onclick: () => {
+      if (sure) return this._delete(id);
+      this._confirm = { id };
+      this._render();
+    } }, this._t(sure ? "del_sure" : label));
+  }
+
+  async _delete(id) {
+    this._confirm = null;
+    this._status = "";
+    try {
+      await this._hass.callWS({ type: "smart_offers/receipts/delete", receipt_id: id });
+    } catch (err) {
+      this._status = this._t("del_failed");
+    }
+    await this._load();
   }
 
   async _upload(files) {
@@ -467,7 +513,11 @@ class SmartOffersCard extends HTMLElement {
       }
     }
     this._status = [this._t("uploaded", { n: done, total: files.length }), ...errors].join(" · ");
-    await this._load();
+    this._remember();
+    // Wurde die Karte währenddessen neu aufgebaut, gehört das Ergebnis der neuen
+    for (const card of new Set([this, ...CARDS])) {
+      if (card._key === this._key) { card._status = this._status; card._load(); }
+    }
   }
 }
 

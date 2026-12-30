@@ -100,6 +100,8 @@ bonus and used coupons from your eBons (PDF receipts).
 - Put the PDFs into `config/smart_offers/ebons` or upload them in the card as an administrator
 - The folder is checked every 30 minutes and can be changed in the options
 - The balance is as of your last eBon
+- Administrators can delete purchases in the card, one by one or all at once. The balance is kept, the monthly values
+  drop accordingly, and PDFs in the folder stay where they are
 - Showing or activating available coupons is not possible, REWE only hands those out to its own app
 
 ## Entities

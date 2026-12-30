@@ -210,6 +210,11 @@ async def test_bonus_folder(hass, march, config_dir):
     month = state(hass, "bonus_earned_month")
     assert month.state == "0.65" and month.attributes["coupons_used"] == 2
 
+    await entry.runtime_data.async_delete(None)  # gelöschte Einkäufe kommen aus dem Ordner nicht zurück
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "bonus_last_receipt").state == "unknown"
+
     (folder / "bon.pdf").unlink()  # ausgewertete Einkäufe bleiben erhalten
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
@@ -230,7 +235,7 @@ async def test_card_api(
 ):
     mock_api(aioclient_mock, raw_offers)
     await setup_entry(hass)
-    await setup_entry(hass, "bonus")
+    bonus = await setup_entry(hass, "bonus")
     client = await hass_client()
     url = "/api/smart_offers/ebon"
     assert (await client.post(url, data=b"nichts")).status == HTTPStatus.UNPROCESSABLE_ENTITY
@@ -244,7 +249,23 @@ async def test_card_api(
     assert len(result["markets"][0]["weeks"][0]["offers"]) == 3
     assert result["bonus"]["balance"] == 7.55 and len(result["bonus"]["receipts"]) == 1
 
+    # Löschen: Guthaben bleibt, auch nach einem Neustart
+    receipt_id = result["bonus"]["receipts"][0]["id"]
+    for target in (receipt_id, None):
+        await client.post(url, data=make_pdf(EBON))
+        await ws.send_json_auto_id({"type": "smart_offers/receipts/delete", "receipt_id": target})
+        assert (await ws.receive_json())["success"]
+        await hass.async_block_till_done()
+        assert state(hass, "bonus_balance").state == "7.55"
+        assert state(hass, "bonus_earned_month").state == "0"
+    await hass.config_entries.async_reload(bonus.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "bonus_balance").state == "7.55"
+    assert state(hass, "bonus_last_receipt").state == "unknown"
+
     hass_admin_user.groups = []  # ohne Admin-Rechte keine Einkäufe
+    await ws.send_json_auto_id({"type": "smart_offers/receipts/delete", "receipt_id": None})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"
     await ws.send_json_auto_id({"type": "smart_offers/catalog"})
     assert (await ws.receive_json())["result"]["bonus"] is None
     assert (await client.post(url, data=make_pdf(EBON))).status == HTTPStatus.FORBIDDEN

@@ -22,6 +22,7 @@ from .ebon import EbonError
 async def async_register_api(hass: HomeAssistant) -> None:
     """WebSocket, Upload und Karte anmelden. Die Karte lädt danach in jedem Dashboard von selbst."""
     websocket_api.async_register_command(hass, ws_catalog)
+    websocket_api.async_register_command(hass, ws_delete_receipts)
     hass.http.register_view(EbonUploadView)
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), cache_headers=True)]
@@ -58,6 +59,27 @@ def ws_catalog(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
     connection.send_result(msg["id"], {"markets": markets, "bonus": bonus})
 
 
+def _bonus_coordinator(hass: HomeAssistant) -> BonusCoordinator | None:
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    return next((e.runtime_data for e in entries if isinstance(e.runtime_data, BonusCoordinator)), None)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "smart_offers/receipts/delete", vol.Required("receipt_id"): vol.Any(str, None)}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_delete_receipts(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Einen Einkauf löschen, mit ``receipt_id: null`` alle."""
+    if (coordinator := _bonus_coordinator(hass)) is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "not_configured")
+        return
+    await coordinator.async_delete(msg["receipt_id"])
+    connection.send_result(msg["id"])
+
+
 class EbonUploadView(HomeAssistantView):
     """Nimmt einen eBon als PDF entgegen (nur Administratoren)."""
 
@@ -69,15 +91,7 @@ class EbonUploadView(HomeAssistantView):
         if not request[KEY_HASS_USER].is_admin:
             return self.json_message("forbidden", HTTPStatus.FORBIDDEN)
         hass = request.app[KEY_HASS]
-        coordinator = next(
-            (
-                e.runtime_data
-                for e in hass.config_entries.async_loaded_entries(DOMAIN)
-                if isinstance(e.runtime_data, BonusCoordinator)
-            ),
-            None,
-        )
-        if coordinator is None:
+        if (coordinator := _bonus_coordinator(hass)) is None:
             return self.json_message("not_configured", HTTPStatus.NOT_FOUND)
         content = bytearray()
         async for chunk in request.content.iter_chunked(65536):
