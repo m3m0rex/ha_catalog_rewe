@@ -354,7 +354,7 @@ class SmartOffersCard extends HTMLElement {
   _empty(week, text) {
     if (this._s.week !== 1 || week.offers.length) return this._t(text);
     if (!week.available_from) return this._t(text === "no_offers" ? "no_preview" : text);
-    return this._t("from_day", { day: new Date(`${week.available_from}T12:00:00`).toLocaleDateString(this._lang, { weekday: "long", day: "2-digit", month: "2-digit" }) });
+    return this._t("from_day", { day: new Date(`${week.available_from}T12:00:00`).toLocaleDateString(this._lang, { weekday: "long", day: "numeric", month: "long" }) });
   }
 
   _leafletView(week) {
