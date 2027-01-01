@@ -211,6 +211,9 @@ loyalty_bonus_type: cent
 Die Karte kommt mit der Integration und lädt sich selbst, eine Dashboard-Ressource ist nicht nötig: Dashboard bearbeiten
 → **Karte hinzufügen** → **Supermarkt-Prospekt**. Alle Optionen gibt es auch im grafischen Editor.
 
+Brauchst du nur die Sensoren, schaltest du in den Optionen eines beliebigen Eintrags **Dashboard-Karte laden** aus. Das
+gilt für die ganze Integration.
+
 | Angebote | Bonus |
 | --- | --- |
 | ![Angebote mit Vorteilspreisen](docs/images/card-offers.png) | ![Bonus: Guthaben und Einkäufe](docs/images/card-bonus.png) |

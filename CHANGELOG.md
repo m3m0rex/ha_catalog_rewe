@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.0] – 2027-01-02
+
+- Optionen: Die Dashboard-Karte lässt sich abschalten, wenn nur die Entitäten gebraucht werden
+
 ## [1.1.1] – 2027-01-01
 
 - Vorschau-Sensoren stehen auf „unbekannt“ statt auf 0, solange ein Händler die nächste Woche noch nicht veröffentlicht hat

@@ -211,6 +211,9 @@ loyalty_bonus_type: cent
 The card ships with the integration and loads itself, no dashboard resource needed: edit dashboard → **Add card** →
 **Supermarket leaflet**. All options are also available in the visual editor.
 
+If you only need the sensors, turn off **Load dashboard card** in the options of any entry. This applies to the whole
+integration.
+
 | Offers | Bonus |
 | --- | --- |
 | ![Offers with loyalty prices](docs/images/card-offers.png) | ![Bonus: balance and purchases](docs/images/card-bonus.png) |

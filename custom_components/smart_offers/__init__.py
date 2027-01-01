@@ -9,6 +9,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
 from . import certs
+from .card import async_register_card, async_reset_card
 from .const import CONF_PROVIDER, CONF_TYPE, DOMAIN, ISSUE_DENIED, PROVIDER_REWE, TYPE_BONUS, TYPE_MARKET
 from .coordinator import (
     BonusCoordinator,
@@ -30,7 +31,8 @@ PLATFORMS = {
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Schnittstellen und Karte einmalig anmelden."""
-    await async_register_api(hass)
+    async_register_api(hass)
+    await async_register_card(hass)
     return True
 
 
@@ -58,6 +60,8 @@ def _is_rewe_market(entry: CatalogConfigEntry) -> bool:
 
 async def async_remove_entry(hass: HomeAssistant, entry: CatalogConfigEntry) -> None:
     """Gespeicherte Daten mitlöschen; das REWE-Zertifikat erst mit dem letzten REWE-Markt. eBon-PDFs bleiben liegen."""
+    if not any(e.entry_id != entry.entry_id for e in hass.config_entries.async_entries(DOMAIN)):
+        await async_reset_card(hass)
     if entry.data[CONF_TYPE] == TYPE_BONUS:
         await bonus_store(hass, entry.entry_id).async_remove()
         return

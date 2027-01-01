@@ -743,3 +743,41 @@ async def test_rewe_preview_not_published(hass, march, stored_cert, aioclient_mo
     assert preview.state == "unknown"
     assert preview.attributes["available_from"] == "2026-03-14"
     assert state(hass, "0001_offers").state == "3"
+
+
+async def test_card_switch(hass, march, stored_cert, aioclient_mock, raw_offers, hass_storage):
+    """Der Schalter gilt für alle Einträge, übersteht einen Neustart und verschwindet mit dem letzten Eintrag."""
+    mock_api(aioclient_mock, raw_offers)
+    market = await setup_entry(hass, watch=["Butter"])
+    bonus = await setup_entry(hass, "bonus")
+
+    def loaded():
+        return any("smart-offers-card.js" in url for url in hass.data["frontend_extra_module_url"].urls)
+
+    async def options(entry, **values):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(flow["flow_id"], values)
+        assert result["type"] == "create_entry"
+        await hass.async_block_till_done()
+
+    assert loaded()
+    await options(market, interval_hours=12, watch=["Butter"], card=False)
+    assert not loaded()
+    assert "card" not in market.options and market.options["watch"] == ["Butter"]
+    assert hass_storage["smart_offers/settings"]["data"] == {"card": False}
+    await options(bonus, folder="smart_offers/ebons")  # Vorgabe ist der gemeinsame Stand
+    assert not loaded()
+    await options(bonus, folder="smart_offers/ebons", card=True)
+    assert loaded()
+
+    await options(market, interval_hours=12, card=False)
+    await hass.config_entries.async_remove(market.entry_id)
+    assert not loaded()
+    await hass.config_entries.async_remove(bonus.entry_id)
+    assert loaded() and "smart_offers/settings" not in hass_storage
+
+
+async def test_card_stays_off_after_restart(hass, config_dir, hass_storage):
+    hass_storage["smart_offers/settings"] = {"version": 1, "key": "smart_offers/settings", "data": {"card": False}}
+    await setup_entry(hass, "bonus")
+    assert not any("smart-offers-card.js" in url for url in hass.data["frontend_extra_module_url"].urls)

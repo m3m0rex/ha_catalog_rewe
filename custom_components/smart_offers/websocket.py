@@ -3,33 +3,25 @@
 from __future__ import annotations
 
 from http import HTTPStatus
-from pathlib import Path
 from typing import Any
-from zlib import crc32
 
 from aiohttp import web
 from homeassistant.components import websocket_api
-from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView, StaticPathConfig
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import CARD_FILE, DOMAIN, EBON_MAX_BYTES, STATIC_URL, VERSION
+from .const import DOMAIN, EBON_MAX_BYTES
 from .coordinator import BonusCoordinator, MarketCoordinator
 from .ebon import EbonError
 
 
-async def async_register_api(hass: HomeAssistant) -> None:
-    """WebSocket, Upload und Karte anmelden. Die Karte lädt danach in jedem Dashboard von selbst."""
+@callback
+def async_register_api(hass: HomeAssistant) -> None:
+    """WebSocket und Upload anmelden."""
     websocket_api.async_register_command(hass, ws_catalog)
     websocket_api.async_register_command(hass, ws_delete_receipts)
     hass.http.register_view(EbonUploadView)
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), cache_headers=True)]
-    )
-    # Prüfsumme in der Adresse: Nach einem Update lädt der Browser die neue Karte statt der gespeicherten
-    card = await hass.async_add_executor_job((Path(__file__).parent / "frontend" / CARD_FILE).read_bytes)
-    add_extra_js_url(hass, f"{STATIC_URL}/{CARD_FILE}?v={VERSION}-{crc32(card):08x}")
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smart_offers/catalog"})

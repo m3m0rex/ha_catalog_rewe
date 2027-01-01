@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 DOMAIN = "smart_offers"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 
 CONF_PROVIDER = "provider"
 CONF_TYPE = "type"
@@ -47,6 +47,7 @@ CONF_QUERY = "query"
 CONF_INTERVAL = "interval_hours"
 CONF_WATCH = "watch"
 CONF_FOLDER = "folder"
+CONF_CARD = "card"
 
 DEFAULT_INTERVAL = 12
 MIN_INTERVAL = 6

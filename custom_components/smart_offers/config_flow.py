@@ -16,6 +16,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     FileSelector,
     FileSelectorConfig,
     NumberSelector,
@@ -31,7 +32,9 @@ import voluptuous as vol
 
 from . import certs
 from .api import CatalogAccessDenied, CatalogAuthError, CatalogError, ReweClient
+from .card import async_set_card, card_enabled
 from .const import (
+    CONF_CARD,
     CONF_CERTIFICATE,
     CONF_FOLDER,
     CONF_INTERVAL,
@@ -369,6 +372,7 @@ class CatalogOptionsFlow(OptionsFlowWithReload):
     async def async_step_market(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Abstand der Abfragen und Merkliste."""
         if user_input is not None:
+            await async_set_card(self.hass, user_input[CONF_CARD])
             terms = {t.strip().casefold(): t.strip() for t in user_input.get(CONF_WATCH, []) if t.strip()}
             return self.async_create_entry(
                 data={CONF_INTERVAL: int(user_input[CONF_INTERVAL]), CONF_WATCH: list(terms.values())}
@@ -390,6 +394,7 @@ class CatalogOptionsFlow(OptionsFlowWithReload):
                     vol.Optional(CONF_WATCH, default=options.get(CONF_WATCH, [])): TextSelector(
                         TextSelectorConfig(multiple=True)
                     ),
+                    vol.Required(CONF_CARD, default=card_enabled(self.hass)): BooleanSelector(),
                 }
             ),
         )
@@ -401,6 +406,7 @@ class CatalogOptionsFlow(OptionsFlowWithReload):
             folder = user_input[CONF_FOLDER].strip()
             path = Path(folder)
             if folder and not path.is_absolute() and ".." not in path.parts and not folder.startswith("."):
+                await async_set_card(self.hass, user_input[CONF_CARD])
                 return self.async_create_entry(data={CONF_FOLDER: path.as_posix()})
             errors[CONF_FOLDER] = "invalid_folder"
         return self.async_show_form(
@@ -409,7 +415,8 @@ class CatalogOptionsFlow(OptionsFlowWithReload):
                 {
                     vol.Required(
                         CONF_FOLDER, default=self.config_entry.options.get(CONF_FOLDER, DEFAULT_FOLDER)
-                    ): TextSelector()
+                    ): TextSelector(),
+                    vol.Required(CONF_CARD, default=card_enabled(self.hass)): BooleanSelector(),
                 }
             ),
             errors=errors,

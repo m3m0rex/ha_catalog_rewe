@@ -116,19 +116,23 @@
         "title": "Optionen",
         "data": {
           "interval_hours": "Abstand der Abfragen",
-          "watch": "Merkliste"
+          "watch": "Merkliste",
+          "card": "Dashboard-Karte laden"
         },
         "data_description": {
-          "watch": "Je Begriff entsteht ein Sensor mit dem günstigsten Preis, z. B. „Butter“. Alle Wörter eines Begriffs müssen vorkommen."
+          "watch": "Je Begriff entsteht ein Sensor mit dem günstigsten Preis, z. B. „Butter“. Alle Wörter eines Begriffs müssen vorkommen.",
+          "card": "Gilt für alle Märkte gemeinsam und wirkt nach dem Neuladen der Seite im Browser. Ausgeschaltet bleiben nur die Entitäten; Karten, die schon auf einem Dashboard liegen, zeigen dann einen Fehler."
         }
       },
       "bonus": {
         "title": "Optionen",
         "data": {
-          "folder": "Ordner für eBons"
+          "folder": "Ordner für eBons",
+          "card": "Dashboard-Karte laden"
         },
         "data_description": {
-          "folder": "Innerhalb des Konfigurationsordners von Home Assistant."
+          "folder": "Innerhalb des Konfigurationsordners von Home Assistant.",
+          "card": "Gilt für alle Märkte gemeinsam und wirkt nach dem Neuladen der Seite im Browser. Ausgeschaltet bleiben nur die Entitäten; Karten, die schon auf einem Dashboard liegen, zeigen dann einen Fehler."
         }
       }
     },

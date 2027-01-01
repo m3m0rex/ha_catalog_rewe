@@ -116,19 +116,23 @@
         "title": "Options",
         "data": {
           "interval_hours": "Update interval",
-          "watch": "Watch list"
+          "watch": "Watch list",
+          "card": "Load dashboard card"
         },
         "data_description": {
-          "watch": "Each term creates a sensor with the lowest price, e.g. “Butter”. All words of a term must occur."
+          "watch": "Each term creates a sensor with the lowest price, e.g. “Butter”. All words of a term must occur.",
+          "card": "Applies to all stores together and takes effect after reloading the page in the browser. When off, only the entities remain; cards already on a dashboard then show an error."
         }
       },
       "bonus": {
         "title": "Options",
         "data": {
-          "folder": "eBon folder"
+          "folder": "eBon folder",
+          "card": "Load dashboard card"
         },
         "data_description": {
-          "folder": "Inside the Home Assistant configuration folder."
+          "folder": "Inside the Home Assistant configuration folder.",
+          "card": "Applies to all stores together and takes effect after reloading the page in the browser. When off, only the entities remain; cards already on a dashboard then show an error."
         }
       }
     },
