@@ -8,7 +8,7 @@ const TEXTS = {
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
     setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „SmartOffers“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
-    del: "Einkauf löschen", del_all: "Alle Einkäufe löschen", del_sure: "Wirklich löschen?", del_hint: "Das Guthaben bleibt erhalten.", del_failed: "Löschen fehlgeschlagen",
+    from: "ab {day}", until: "bis {day}", del: "Einkauf löschen", del_all: "Alle Einkäufe löschen", del_sure: "Wirklich löschen?", del_hint: "Das Guthaben bleibt erhalten.", del_failed: "Löschen fehlgeschlagen",
     earned: "+{v} Bonus", coupons: "Genutzte Coupons", failed: "Daten konnten nicht geladen werden.", bonus_label: "{v} Bonus", loyalty_label: "{v} mit {name}", cfg_title: "Überschrift", cfg_views: "Bereiche", cfg_week: "Woche beim Öffnen", cfg_add: "Antippen setzt auf diese Liste", add: "Auf die Liste setzen", added: "Auf der Liste ({n})", desc: "Prospekt, Angebote und Bonus",
     not_an_ebon: "kein lesbarer REWE-eBon", too_large: "zu groß", other: "Fehler beim Hochladen", market: "Markt",
     all_markets: "Alle Märkte", more: "Weitere anzeigen ({n})", zoom: "{page} vergrößern", close: "Schließen", old_price: "vorher {v}",
@@ -26,7 +26,7 @@ const TEXTS = {
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
     setup: "Settings → Devices & services → Add integration → “SmartOffers”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
-    del: "Delete purchase", del_all: "Delete all purchases", del_sure: "Really delete?", del_hint: "The balance is kept.", del_failed: "Deleting failed",
+    from: "from {day}", until: "until {day}", del: "Delete purchase", del_all: "Delete all purchases", del_sure: "Really delete?", del_hint: "The balance is kept.", del_failed: "Deleting failed",
     earned: "+{v} bonus", coupons: "Coupons used", failed: "Data could not be loaded.", bonus_label: "{v} bonus", loyalty_label: "{v} with {name}", cfg_title: "Title", cfg_views: "Sections", cfg_week: "Week shown first", cfg_add: "Tapping adds to this list", add: "Add to list", added: "On the list ({n})", desc: "Leaflet, offers and bonus",
     not_an_ebon: "not a readable REWE eBon", too_large: "too large", other: "upload failed", market: "Store",
     all_markets: "All stores", more: "Show more ({n})", zoom: "Enlarge {page}", close: "Close", old_price: "was {v}",
@@ -289,7 +289,7 @@ class SmartOffersCard extends HTMLElement {
   get _all() { return this._s.market === "all" && this._s.tab === "offers" && this._markets.length > 1; }
 
   get _week() {
-    if (this._all) return { offers: this._markets.flatMap((m) => m.weeks[this._s.week].offers.map((o) => ({ ...o, store: m.title }))), pages: [] };
+    if (this._all) return { offers: this._markets.flatMap((m) => m.weeks[this._s.week].offers.map((o) => ({ ...o, store: m.title, chain: m.store }))), pages: [] };
     return this._markets[this._s.market === "all" ? 0 : this._s.market]?.weeks[this._s.week];
   }
 
@@ -439,8 +439,7 @@ class SmartOffersCard extends HTMLElement {
   }
 
   _offer(o) {
-    const cent = /cent|ct/i.test(o.loyalty_bonus_type || ""), pct = /pro|perc|%/i.test(o.loyalty_bonus_type || "");
-    const bonus = o.loyalty_bonus_value && (pct ? `${o.loyalty_bonus_value} %` : this._money(cent ? o.loyalty_bonus_value / 100 : o.loyalty_bonus_value));
+    const { value, percent } = this._credit(o), bonus = value && (percent ? `${value} %` : this._money(value));
     const count = this._added[o.product] || 0, image = !this._hide.has("images") && safeUrl(o.picture_link);
     const cut = this._config.show_old_price !== false ? Math.round(discount(o) * 100) : 0;
     return h("article", { class: `card offer${image ? "" : " nopic"}` },
@@ -457,12 +456,40 @@ class SmartOffersCard extends HTMLElement {
         cut > 0 && [h("s", { "aria-label": this._t("old_price", { v: this._money(o.old_price) }) }, this._money(o.old_price)), h("span", { class: "cut" }, `−${cut} %`)]));
   }
 
-  _add(o) {
-    this._added = { ...this._added, [o.product]: (this._added[o.product] || 0) + 1 };
-    if (this._hass && this._config.add_to) {
-      this._hass.callService("todo", "add_item", { entity_id: this._config.add_to, item: o.product }).catch(() => {});
+  async _add(o) {
+    const count = (n) => { this._added = { ...this._added, [o.product]: Math.max(0, (this._added[o.product] || 0) + n) }; this._render(); };
+    const entity_id = this._config.add_to, note = this._note(o);
+    // Nicht jede Liste kann Notizen (TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM)
+    const notes = (Number(this._hass.states[entity_id]?.attributes?.supported_features) & 64) !== 0;
+    count(1);
+    try {
+      await this._hass.callService("todo", "add_item", { entity_id, item: o.product, ...(notes && note ? { description: note } : {}) });
+    } catch (err) {
+      count(-1);
     }
-    this._render();
+  }
+
+  // Markt, Preis und Gültigkeit als Notiz: mit SmartLists in dessen Format (erscheint dort als Schild), sonst lesbar
+  _note(o) {
+    const store = o.chain || this._markets[this._s.market === "all" ? 0 : this._s.market]?.store;
+    if (!store) return "";
+    const price = o.price ?? o.loyalty_price, today = new Date().toLocaleDateString("sv");
+    const soon = o.valid_from && o.valid_from > today, old = o.old_price > price ? o.old_price : null;
+    const app = o.loyalty_price != null && o.price != null ? this._t("loyalty_label", { v: this._money(o.loyalty_price), name: o.loyalty_name || "App" }) : "";
+    const { value, percent } = this._credit(o);
+    if (this._hass.config?.components?.includes("smartlists")) {
+      const data = { s: store, p: price ?? undefined, o: old ?? undefined, e: o.valid_until || undefined, v: soon ? o.valid_from : undefined, c: o.category ? o.category.slice(0, 60) : undefined,
+        ...(value && !app ? { b: value, ...(percent ? { bk: "pct" } : {}) } : {}), a: Math.floor(Date.now() / 1000) };
+      return [app, `⚙OFFER:${JSON.stringify(data)}`].filter(Boolean).join("\n");
+    }
+    return ["🏷️ " + store, price != null && this._money(price), app || (value && this._t("bonus_label", { v: percent ? `${value} %` : this._money(value) })),
+      soon && this._t("from", { day: this._day(o.valid_from) }), o.valid_until && this._t("until", { day: this._day(o.valid_until) }), o.product].filter(Boolean).join(" · ");
+  }
+
+  // Bonus-Guthaben in Euro oder Prozent
+  _credit(o) {
+    const type = o.loyalty_bonus_type || "", percent = /pro|perc|%/i.test(type), value = Number(o.loyalty_bonus_value) || 0;
+    return { percent, value: /cent|ct/i.test(type) && !percent ? value / 100 : value };
   }
 
   _bonusView() {

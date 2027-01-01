@@ -36,6 +36,20 @@ MARKET_PROVIDERS = (
     PROVIDER_GLOBUS,
 )
 
+# Kurze Marktnamen für Einkaufslisten, Schreibweise wie in SmartLists und SmartDiscounts
+STORE_NAMES = {
+    PROVIDER_REWE: "REWE",
+    PROVIDER_ALDI_SUED: "ALDI Süd",
+    PROVIDER_ALDI_NORD: "ALDI Nord",
+    PROVIDER_LIDL: "Lidl",
+    PROVIDER_PENNY: "Penny",
+    PROVIDER_KAUFLAND: "Kaufland",
+    PROVIDER_EDEKA: "EDEKA",
+    PROVIDER_NORMA: "Norma",
+    PROVIDER_DENNREE: "denns",
+    PROVIDER_GLOBUS: "Globus",
+}
+
 # ALDI SÜD: Standard-Markt (servicePoint der Angebote-Seite); je Markt kaum unterschiedlich
 DEFAULT_ALDI_SERVICE_POINT = "B384"
 

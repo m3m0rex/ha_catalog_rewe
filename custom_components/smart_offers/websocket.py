@@ -11,7 +11,7 @@ from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistant
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import DOMAIN, EBON_MAX_BYTES
+from .const import CONF_PROVIDER, DOMAIN, EBON_MAX_BYTES, PROVIDER_REWE, STORE_NAMES
 from .coordinator import BonusCoordinator, MarketCoordinator
 from .ebon import EbonError
 
@@ -37,6 +37,9 @@ def ws_catalog(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
                 {
                     "id": entry.entry_id,
                     "title": entry.title,
+                    "store": "Nahkauf"
+                    if "nahkauf" in entry.title.casefold()
+                    else STORE_NAMES[entry.data.get(CONF_PROVIDER, PROVIDER_REWE)],
                     "fetched": coordinator.data["fetched"],
                     "weeks": [current, following],
                 }

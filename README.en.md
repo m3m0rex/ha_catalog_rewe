@@ -225,7 +225,7 @@ integration.
 | `entries` | all stores | show only these stores; easiest to tick in the editor (`entry` for a single store still works) |
 | `views` | all | sections: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | week shown first: `current` or `next` |
-| `add_to` | – | to-do list; every offer then gets a **＋** that puts it on the list |
+| `add_to` | – | to-do list; every offer then gets a **＋** that puts it on the list with store, price and validity |
 | `search_all` | `false` | show and search the offers of all selected stores together, with the store on each offer |
 | `filter` | – | only offers with one of these terms in the name or brand, e.g. `butter, coffee` |
 | `categories` | all | only these categories; the beginning of a word is enough |
@@ -307,6 +307,12 @@ sources:
   - auto
 add_to: todo.offers
 ```
+
+### Together with SmartLists
+
+If [SmartLists](https://github.com/m3m0rex/ha_smartlists) is set up, the card detects it automatically. Items you add to a
+list with **＋** show store, price, old price, bonus and validity as badges there. On other to-do lists the same details
+are readable in the note, provided the list supports notes.
 
 ## Troubleshooting
 

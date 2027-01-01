@@ -247,6 +247,7 @@ async def test_card_api(
     await ws.send_json_auto_id({"type": "smart_offers/catalog"})
     result = (await ws.receive_json())["result"]
     assert len(result["markets"][0]["weeks"][0]["offers"]) == 3
+    assert result["markets"][0]["store"] == "REWE"
     assert result["bonus"]["balance"] == 7.55 and len(result["bonus"]["receipts"]) == 1
 
     # Löschen: Guthaben bleibt, auch nach einem Neustart

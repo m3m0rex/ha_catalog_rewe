@@ -3,6 +3,7 @@
 ## [1.2.0] – 2027-01-02
 
 - Optionen: Die Dashboard-Karte lässt sich abschalten, wenn nur die Entitäten gebraucht werden
+- Karte: **＋** übernimmt Markt, Preis, alten Preis, Bonus und Gültigkeit auf die Liste; mit SmartLists erscheinen sie dort als Schild
 
 ## [1.1.1] – 2027-01-01
 

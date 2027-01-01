@@ -225,7 +225,7 @@ gilt für die ganze Integration.
 | `entries` | alle Märkte | nur diese Märkte zeigen; am einfachsten im Editor anhaken (`entry` für einen einzelnen Markt gilt weiter) |
 | `views` | alle | Bereiche: `leaflet`, `offers`, `bonus` |
 | `week` | `current` | Woche beim Öffnen: `current` oder `next` |
-| `add_to` | – | To-do-Liste; jedes Angebot bekommt dann ein **＋**, das es auf die Liste setzt |
+| `add_to` | – | To-do-Liste; jedes Angebot bekommt dann ein **＋**, das es mit Markt, Preis und Gültigkeit auf die Liste setzt |
 | `search_all` | `false` | Angebote aller gewählten Märkte gemeinsam zeigen und durchsuchen, mit dem Markt am Angebot |
 | `filter` | – | nur Angebote mit einem dieser Begriffe in Name oder Marke, z. B. `Butter, Kaffee` |
 | `categories` | alle | nur diese Kategorien; der Anfang eines Wortes genügt (`Obst` trifft „Obst & Gemüse“) |
@@ -308,6 +308,12 @@ sources:
   - auto
 add_to: todo.angebote
 ```
+
+### Zusammen mit SmartLists
+
+Ist [SmartLists](https://github.com/m3m0rex/ha_smartlists) eingerichtet, erkennt die Karte das von selbst. Artikel, die
+du mit **＋** auf eine Liste setzt, zeigen dort Markt, Preis, alten Preis, Bonus und Gültigkeit als Schild. Auf anderen
+To-do-Listen stehen dieselben Angaben lesbar in der Notiz, sofern die Liste Notizen unterstützt.
 
 ## Fehlerbehebung
 
