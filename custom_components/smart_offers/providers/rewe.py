@@ -9,7 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .. import certs
 from ..api import CatalogError, ReweClient
 from ..const import CONF_MARKET_ID, PROVIDER_REWE
-from ..offers import parse_week
+from ..offers import parse_week, release_date
 from .base import MarketProvider
 
 
@@ -37,6 +37,9 @@ class ReweProvider(MarketProvider):
             "market": None,
             "recalls": None,
         }
+        if not data["next"]["offers"]:
+            # REWE nennt den Wochentag, ab dem die nächste Woche sichtbar wird
+            data["next"]["available_from"] = release_date(raw.get("nextWeekAvailableFrom"), data["next"]["valid_from"])
         try:
             data["market"] = await self._client.market(self._market_id)
         except CatalogError:

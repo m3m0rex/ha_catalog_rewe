@@ -65,20 +65,25 @@ class OffersSensor(CatalogEntity[MarketCoordinator], SensorEntity):
         return [o for o in offers if "loyalty_bonus_value" in o] if self._bonus else offers
 
     @property
-    def native_value(self) -> int:
-        """Anzahl."""
+    def native_value(self) -> int | None:
+        """Anzahl; unbekannt, solange der Händler die nächste Woche noch nicht veröffentlicht hat."""
+        if self._week and not self.coordinator.weeks[self._week]["offers"]:
+            return None
         return len(self._offers)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Liste und Gültigkeit."""
         week = self.coordinator.weeks[self._week]
-        return {
+        attributes = {
             "valid_from": week["valid_from"],
             "valid_until": week["valid_until"],
             "last_fetched": self.coordinator.data["fetched"],
             "discounts": self._offers,
         }
+        if available_from := week.get("available_from"):
+            attributes["available_from"] = available_from
+        return attributes
 
 
 class WatchSensor(CatalogEntity[MarketCoordinator], SensorEntity):

@@ -96,6 +96,16 @@ def parse_week(week: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def release_date(weekday: Any, start: str | None) -> str | None:
+    """Tag, ab dem eine Woche sichtbar wird: der letzte ``weekday`` („saturday“) vor ihrem ersten Gültigkeitstag."""
+    names = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    try:
+        first, day = date.fromisoformat(start or ""), names.index(str(weekday).lower())
+    except ValueError:
+        return None
+    return (first - timedelta(days=(first.weekday() - day - 1) % 7 + 1)).isoformat()
+
+
 def week_for_day(data: dict[str, Any], today: date) -> tuple[dict[str, Any], dict[str, Any]]:
     """(aktuelle, nächste) Woche für heute.
 

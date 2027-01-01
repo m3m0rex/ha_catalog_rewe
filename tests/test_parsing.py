@@ -472,3 +472,13 @@ def test_aldi_nord_week_span():
     starts = ["2026-01-07", "2027-01-04", "2027-01-04", "2027-01-06"]
     assert week_span([{"valid_from": s} for s in starts]) == ("2027-01-04", "2027-01-09")
     assert week_span([]) == (None, None)
+
+
+def test_release_date():
+    """REWE: „saturday“ meint den Samstag vor der nächsten Woche."""
+    from custom_components.smart_offers.offers import release_date
+
+    assert release_date("saturday", "2027-01-04") == "2027-01-02"
+    assert release_date("monday", "2027-01-04") == "2026-12-28"
+    assert release_date(None, "2027-01-04") is None
+    assert release_date("saturday", None) is None

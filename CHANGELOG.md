@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.1] – 2027-01-01
+
+- Vorschau-Sensoren stehen auf „unbekannt“ statt auf 0, solange ein Händler die nächste Woche noch nicht veröffentlicht hat
+- REWE: Karte und Sensor nennen den Tag, ab dem die nächste Woche erscheint
+
 ## [1.1.0] – 2026-12-30
 
 - REWE Bonus: Einkäufe lassen sich in der Karte einzeln oder alle löschen; das Guthaben bleibt erhalten

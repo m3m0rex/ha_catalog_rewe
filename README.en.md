@@ -124,7 +124,8 @@ your Home Assistant.
 | Product recalls | `sensor` | number of recalls | REWE |
 | Refresh now | `button` | fetches the offers immediately | all |
 
-If a retailer has no preview, the preview sensor is `0`.
+If a retailer has not published next week yet or has no preview, the preview sensor is `unknown`. REWE usually shows next
+week from Saturday.
 
 ### Attributes
 
@@ -136,6 +137,7 @@ If a retailer has no preview, the preview sensor is `0`.
 | `valid_from` | date | first day of validity, e.g. `2026-12-28` |
 | `valid_until` | date | last day of validity |
 | `last_fetched` | timestamp | last successful fetch (UTC) |
+| `available_from` | date | REWE preview only, while it is missing: day it is expected to appear |
 
 **Watch list**
 

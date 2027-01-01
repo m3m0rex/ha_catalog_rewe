@@ -4,6 +4,7 @@ const TEXTS = {
     title: "Prospekt", leaflet: "Prospekt", offers: "Angebote", bonus: "Bonus", this_week: "Diese Woche", next_week: "Nächste Woche",
     search: "Angebote durchsuchen", all: "Alle Kategorien", only_bonus: "Nur Bonus- und App-Preise", valid: "Gültig {from} – {until}", page: "Seite {n} von {total}",
     prev: "Zurückblättern", next: "Weiterblättern", no_pages: "Für diese Woche gibt es noch keinen Prospekt.", no_offers: "Keine passenden Angebote.",
+    no_preview: "Für die nächste Woche gibt es noch keine Angebote.", from_day: "Die nächste Woche erscheint voraussichtlich ab {day}.",
     no_market: "Es ist noch kein Markt eingerichtet.", no_bonus: "REWE Bonus ist nicht eingerichtet oder nur für Administratoren sichtbar.",
     setup: "Einstellungen → Geräte & Dienste → Integration hinzufügen → „SmartOffers“", balance: "Guthaben", as_of: "Stand: letzter eBon vom {date}",
     no_balance: "Noch kein eBon mit Guthaben", upload: "eBons (PDF) hochladen", uploaded: "{n} von {total} eBons übernommen", receipts: "Einkäufe",
@@ -21,6 +22,7 @@ const TEXTS = {
     title: "Leaflet", leaflet: "Leaflet", offers: "Offers", bonus: "Bonus", this_week: "This week", next_week: "Next week",
     search: "Search offers", all: "All categories", only_bonus: "Only bonus and app prices", valid: "Valid {from} – {until}", page: "Page {n} of {total}",
     prev: "Previous page", next: "Next page", no_pages: "There is no leaflet for this week yet.", no_offers: "No matching offers.",
+    no_preview: "There are no offers for next week yet.", from_day: "Next week is expected to appear from {day}.",
     no_market: "No store has been set up yet.", no_bonus: "REWE Bonus is not set up or only visible to administrators.",
     setup: "Settings → Devices & services → Add integration → “SmartOffers”", balance: "Balance", as_of: "As of the last eBon on {date}",
     no_balance: "No eBon with a balance yet", upload: "Upload eBons (PDF)", uploaded: "{n} of {total} eBons imported", receipts: "Purchases",
@@ -349,9 +351,15 @@ class SmartOffersCard extends HTMLElement {
       this._s.tab === "leaflet" ? this._leafletView(week) : this._offersView(week)];
   }
 
+  _empty(week, text) {
+    if (this._s.week !== 1 || week.offers.length) return this._t(text);
+    if (!week.available_from) return this._t(text === "no_offers" ? "no_preview" : text);
+    return this._t("from_day", { day: new Date(`${week.available_from}T12:00:00`).toLocaleDateString(this._lang, { weekday: "long", day: "2-digit", month: "2-digit" }) });
+  }
+
   _leafletView(week) {
     const { pages } = week, shown = this._spread;
-    if (!shown.length) return h("p", { class: "empty" }, this._t("no_pages"));
+    if (!shown.length) return h("p", { class: "empty" }, this._empty(week, "no_pages"));
     const first = pages.indexOf(shown[0]), last = first + shown.length - 1;
     const label = this._t("page", { n: first === last ? first + 1 : `${first + 1}–${last + 1}`, total: pages.length });
     let startX = null;
@@ -426,7 +434,7 @@ class SmartOffersCard extends HTMLElement {
         shown("sort") && h("select", { "data-key": "sort", "aria-label": this._t("sort"), onchange: (ev) => this._set({ sort: ev.target.value, limit: 0 }) },
           SORTS.map((v) => h("option", { value: v, selected: v === s.sort }, this._t(`sort_${v}`)))),
         shown("bonus") && h("label", {}, h("input", { type: "checkbox", "data-key": "only-bonus", checked: s.onlyBonus, onchange: (ev) => this._set({ onlyBonus: ev.target.checked, limit: 0 }) }), this._t("only_bonus"))),
-      h("div", { class: "results" }, list.length ? h("div", { class: layout }, list.slice(0, limit).map((o) => this._offer(o))) : h("p", { class: "empty" }, this._t("no_offers")),
+      h("div", { class: "results" }, list.length ? h("div", { class: layout }, list.slice(0, limit).map((o) => this._offer(o))) : h("p", { class: "empty" }, this._empty(week, "no_offers")),
         list.length > limit && h("button", { class: "more", "data-key": "more", onclick: () => this._set({ limit: limit + STEP }) }, this._t("more", { n: list.length - limit })))];
   }
 

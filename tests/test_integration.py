@@ -732,3 +732,14 @@ def test_translations_match():
 
     de, en = (keys(json.loads((base / f"{lang}.json").read_text("utf-8"))) for lang in ("de", "en"))
     assert de == en
+
+
+async def test_rewe_preview_not_published(hass, march, stored_cert, aioclient_mock, raw_offers):
+    raw_offers["nextWeekAvailableFrom"] = "saturday"
+    raw_offers["next"] |= {"available": False, "handout": {"images": None}, "categories": []}
+    mock_api(aioclient_mock, raw_offers)
+    await setup_entry(hass)
+    preview = state(hass, "0001_offers_preview")
+    assert preview.state == "unknown"
+    assert preview.attributes["available_from"] == "2026-03-14"
+    assert state(hass, "0001_offers").state == "3"

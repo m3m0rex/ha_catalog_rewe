@@ -124,7 +124,8 @@ Sie richten sich nach der Sprache von Home Assistant.
 | Produktrückrufe | `sensor` | Anzahl der Rückrufe | REWE |
 | Jetzt aktualisieren | `button` | ruft die Angebote sofort neu ab | allen |
 
-Bietet ein Händler keine Vorschau an, steht der Vorschau-Sensor auf `0`.
+Hat ein Händler die nächste Woche noch nicht veröffentlicht oder bietet er keine Vorschau an, ist der Vorschau-Sensor
+`unknown`. REWE zeigt die nächste Woche in der Regel ab Samstag.
 
 ### Attribute
 
@@ -136,6 +137,7 @@ Bietet ein Händler keine Vorschau an, steht der Vorschau-Sensor auf `0`.
 | `valid_from` | Datum | erster Gültigkeitstag, z. B. `2026-12-28` |
 | `valid_until` | Datum | letzter Gültigkeitstag |
 | `last_fetched` | Zeitpunkt | letzter erfolgreicher Abruf (UTC) |
+| `available_from` | Datum | nur REWE-Vorschau, solange sie fehlt: Tag, ab dem sie erscheinen soll |
 
 **Merkliste**
 
